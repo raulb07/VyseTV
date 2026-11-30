@@ -388,7 +388,7 @@ class Torrents {
       );
       final url = c.streamUrl(hash, fileIndex: pick.id).toString();
       await _warm(url, pick.length);
-      return (infoHash: hash, url: url, fileIdx: pick.id);
+      return (infoHash: hash, url: url, fileIdx: pick.id - 1);
     } catch (_) {
       if (!wasPlaying) _playing.remove(hash);
       if (!_downloading.contains(hash)) await _remove(hash);
