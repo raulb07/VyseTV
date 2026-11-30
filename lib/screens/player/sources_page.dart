@@ -304,6 +304,7 @@ class _SourcesPageState extends State<SourcesPage> {
     });
     for (final a in [..._addons]) {
       final r = _results[a.manifestUrl]!;
+      if (a.manifestUrl == _fileListAddon.manifestUrl) continue; // already populated from the personal RSS feed
       if (!a.streams) continue; // (there only for the streams its details carry)
       final own = a.manifestUrl == from?.manifestUrl ? inline : const <AddonStream>[];
       unawaited(
