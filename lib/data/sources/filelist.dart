@@ -105,23 +105,23 @@ class FileList {
       parent.getElement(name)?.innerText.trim() ?? '';
 
   static String? _imdb(String text) {
-    final match = RegExp(r'imdb\\.com/title/(tt\\d+)', caseSensitive: false).firstMatch(text);
+    final match = RegExp(r'imdb\.com/title/(tt\d+)', caseSensitive: false).firstMatch(text);
     return match?.group(1)?.toLowerCase();
   }
 
   static String _size(String text) {
-    final match = RegExp(r'Size\\s*:\\s*([^<\\r\\n]+)', caseSensitive: false).firstMatch(text);
+    final match = RegExp(r'Size\s*:\s*([^<\r\n]+)', caseSensitive: false).firstMatch(text);
     return match?.group(1)?.trim() ?? '';
   }
 
   static String? _cleanImdb(String? value) {
     if (value == null) return null;
-    final match = RegExp(r'tt\\d+', caseSensitive: false).firstMatch(value);
+    final match = RegExp(r'tt\d+', caseSensitive: false).firstMatch(value);
     return match?.group(0)?.toLowerCase();
   }
 
   static String _normalize(String value) => value
       .toLowerCase()
-      .replaceAll(RegExp(r'\\.\\w{2,4}$'), '')
+      .replaceAll(RegExp(r'\.\w{2,4}$'), '')
       .replaceAll(RegExp(r'[^a-z0-9]'), '');
 }
