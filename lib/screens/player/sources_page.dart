@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/layout.dart';
@@ -15,6 +16,7 @@ import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
 import '../../core/lean.dart';
 import '../../data/sources/addons.dart';
+import '../../data/sources/filelist.dart';
 import '../../data/sources/debrid/debrid.dart' show Debrid;
 import '../../data/anime/anilist.dart';
 import '../../data/anime/anime_sources.dart' show AnimeTarget;
@@ -150,6 +152,14 @@ class SourcesPage extends StatefulWidget {
 }
 
 class _SourcesPageState extends State<SourcesPage> {
+  static const _fileListAddon = Addon(
+    manifestUrl: 'filelist://personal',
+    id: 'filelist',
+    name: 'FileList',
+    streams: true,
+    streamTypes: ['movie'],
+  );
+
   // (growable: the addon whose details carry streams of their own joins it)
   late final List<Addon> _addons = [...Addons.streamAddons];
   late final _results = {for (final a in _addons) a.manifestUrl: _Result()};
@@ -250,6 +260,38 @@ class _SourcesPageState extends State<SourcesPage> {
     // that addon's own. An addon that isn't one of your stream addons joins the list for them.
     final from = t.inlineFrom;
     final inline = from == null ? const <AddonStream>[] : [for (final s in t.inline) ?AddonStream.parse(from, s)];
+
+    // FileList is a personal RSS source. Search only the feed entries returned by the user's
+    // own RSS; never send its private URL or download links to a third party.
+    List<FileListRelease> fileListReleases = const [];
+    if (_ep == null && widget.anime == null && t.type == 'movie') {
+      try {
+        fileListReleases = await FileList.search(
+          title: t.title ?? _m.title,
+          imdbId: t.imdb,
+          year: t.year,
+        );
+      } catch (_) {
+        // A missing or temporarily unavailable personal feed must not block other sources.
+      }
+    }
+    if (fileListReleases.isNotEmpty && !_addons.any((a) => a.manifestUrl == _fileListAddon.manifestUrl)) {
+      _addons.add(_fileListAddon);
+      _results[_fileListAddon.manifestUrl] = _Result()
+        ..loading = false
+        ..covered = true
+        ..streams = [
+          for (final release in fileListReleases)
+            AddonStream(
+              addon: _fileListAddon,
+              url: release.downloadUrl,
+              text: [release.title, if (release.category.isNotEmpty) release.category, if (release.size.isNotEmpty) release.size].join(' · '),
+              name: 'FileList',
+              description: release.title,
+              filename: release.title,
+            ),
+        ];
+    }
     setState(() {
       _target = t;
       if (inline.isNotEmpty && !_addons.any((a) => a.manifestUrl == from!.manifestUrl)) {
@@ -432,6 +474,7 @@ class _SourcesPageState extends State<SourcesPage> {
     if (t == null) return;
     HapticFeedback.selectionClick();
     if (s.notice) return _showNotice(s);
+    if (s.addon.id == _fileListAddon.id) return _playFileList(s, t);
     if (!s.playable) return _openLink(s.external!);
     // P2P off: ask first, and start nothing unless allowed (in your room, everyone there too)
     final party = Rooms.mine.value?.iOwn == true;
@@ -485,6 +528,80 @@ class _SourcesPageState extends State<SourcesPage> {
       return;
     }
     Navigator.of(context).push(_fade(PlayerPage(media: _m, episode: _ep, runtime: widget.runtime, anime: widget.anime, pick: AddonPick(s, t))));
+  }
+
+  /// Downloads the selected private FileList .torrent on-device and imports it into
+  /// the bundled TorrServer. The normal player then owns and releases the torrent by hash.
+  Future<void> _playFileList(AddonStream release, AddonTarget target) async {
+    if (!Torrents.supported) {
+      showToast(context, const Text('Motorul torrent nu este disponibil pe acest dispozitiv.'), icon: Icons.error_outline_rounded);
+      return;
+    }
+    if (!await allowP2p(context) || !mounted) return;
+    try {
+      final response = await http.get(Uri.parse(release.url)).timeout(const Duration(seconds: 30));
+      if (response.statusCode < 200 || response.statusCode >= 300 || response.bodyBytes.isEmpty) {
+        throw StateError('FileList nu a putut furniza fișierul torrent (HTTP ${response.statusCode}).');
+      }
+      final opened = await Torrents.openTorrentFile(
+        response.bodyBytes,
+        title: release.description,
+        ask: (files) => showDialog<int>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: VyseColors.surface,
+            title: const Text('Alege fișierul video'),
+            content: SizedBox(
+              width: 520,
+              height: 360,
+              child: ListView.builder(
+                itemCount: files.length,
+                itemBuilder: (_, index) {
+                  final file = files[index];
+                  final size = file.size >= 1073741824
+                      ? '${(file.size / 1073741824).toStringAsFixed(2)} GB'
+                      : '${(file.size / 1048576).toStringAsFixed(0)} MB';
+                  return ListTile(
+                    title: Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(size),
+                    onTap: () => Navigator.pop(dialogContext, index),
+                  );
+                },
+              ),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Anulează'))],
+          ),
+        ),
+      );
+      if (!mounted) {
+        await Torrents.release(opened.infoHash);
+        return;
+      }
+      final stream = AddonStream(
+        addon: _fileListAddon,
+        url: '',
+        text: release.text,
+        name: 'FileList',
+        description: release.description,
+        filename: release.description,
+        infoHash: opened.infoHash,
+        fileIdx: opened.fileIdx,
+      );
+      _picked = true;
+      Navigator.of(context).push(_fade(PlayerPage(
+        media: _m,
+        episode: _ep,
+        runtime: widget.runtime,
+        pick: AddonPick(stream, target),
+      )));
+    } catch (error) {
+      if (!mounted) return;
+      showToast(
+        context,
+        Text('Nu am putut deschide torrentul FileList: ${error is TimeoutException ? 'timp expirat' : error is TorrentFileNotChosen ? 'selecție anulată' : 'verifică RSS-ul și disponibilitatea torrentului'}.'),
+        icon: Icons.error_outline_rounded,
+      );
+    }
   }
 
   /// A source that is a link: a Stremio link opens its page in VyseTV, anything else (a web page,
