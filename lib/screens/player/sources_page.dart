@@ -25,6 +25,7 @@ import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/playback/watch_progress.dart';
 import '../../data/sources/torrents.dart';
+import '../../data/sources/torrent_file_ask.dart' show TorrentFileNotChosen;
 import '../../data/usenet/usenet_engine.dart' show UsenetEngine;
 import '../../data/usenet/usenet_play.dart';
 import '../../data/usenet/usenet_release.dart' show UsenetReleases;
