@@ -351,7 +351,7 @@ class Torrents {
   /// Imports an authorized local .torrent file and opens the chosen media file.
   /// The torrent bytes are uploaded directly to this device's TorrServer; no external
   /// repository or search service is involved.
-  static Future<({String infoHash, String url})> openTorrentFile(
+  static Future<({String infoHash, String url, int fileIdx})> openTorrentFile(
     Uint8List torrentFile, {
     required AskTorrentFile ask,
     String? title,
@@ -388,7 +388,7 @@ class Torrents {
       );
       final url = c.streamUrl(hash, fileIndex: pick.id).toString();
       await _warm(url, pick.length);
-      return (infoHash: hash, url: url);
+      return (infoHash: hash, url: url, fileIdx: pick.id);
     } catch (_) {
       if (!wasPlaying) _playing.remove(hash);
       if (!_downloading.contains(hash)) await _remove(hash);
