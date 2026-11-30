@@ -30,11 +30,9 @@ jobs:
           cache: true
 
       - name: Install Android SDK components
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android build tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-36" "cmake;3.22.1" "ndk;27.0.12077973"
+          yes | sdkmanager --licenses
+          sdkmanager --install "platform-tools" "platforms;android-36" "cmake;3.22.1" "ndk;27.0.12077973"
 
       - name: Flutter dependencies
         run: flutter pub get
