@@ -2,6 +2,9 @@ name: Build VyseTV Personal APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - filelist-integration
 
 permissions:
   contents: read
