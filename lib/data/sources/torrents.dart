@@ -351,7 +351,7 @@ class Torrents {
   /// Imports an authorized local .torrent file and opens the chosen media file.
   /// The torrent bytes are uploaded directly to this device's TorrServer; no external
   /// repository or search service is involved.
-  static Future<String> openTorrentFile(
+  static Future<({String infoHash, String url})> openTorrentFile(
     Uint8List torrentFile, {
     required AskTorrentFile ask,
     String? title,
@@ -365,6 +365,7 @@ class Torrents {
     final hash = added.hash.trim().toLowerCase();
     if (hash.isEmpty) throw StateError('TorrServer did not return a torrent info hash');
 
+    final wasPlaying = _playing.contains(hash);
     final first = _playing.add(hash) && _playing.length == 1;
     try {
       if (first && Platform.isAndroid) {
@@ -387,9 +388,9 @@ class Torrents {
       );
       final url = c.streamUrl(hash, fileIndex: pick.id).toString();
       await _warm(url, pick.length);
-      return url;
+      return (infoHash: hash, url: url);
     } catch (_) {
-      _playing.remove(hash);
+      if (!wasPlaying) _playing.remove(hash);
       if (!_downloading.contains(hash)) await _remove(hash);
       if (_playing.isEmpty && Platform.isAndroid) {
         unawaited(_channel.invokeMethod<void>('stopForegroundService').catchError((Object _) {}));
