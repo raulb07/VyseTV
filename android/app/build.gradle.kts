@@ -351,6 +351,19 @@ android {
         }
     }
 
+    flavorDimensions += "edition"
+    productFlavors {
+        create("phone") {
+            dimension = "edition"
+            resValue("string", "app_name", "VyseTV Personal")
+        }
+        create("tv") {
+            dimension = "edition"
+            applicationIdSuffix = ".tv"
+            resValue("string", "app_name", "VyseTV Personal TV")
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
