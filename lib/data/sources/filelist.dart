@@ -28,6 +28,7 @@ class FileList {
   static const _storage = FlutterSecureStorage();
   static const _usernameKey = 'filelist.api.username';
   static const _passkeyKey = 'filelist.api.passkey';
+  static const _legacyRssKey = 'filelist.rss.url';
 
   static Future<void> saveCredentials({
     required String username,
@@ -43,7 +44,20 @@ class FileList {
   }
 
   static Future<String?> username() => _storage.read(key: _usernameKey);
-  static Future<String?> passkey() => _storage.read(key: _passkeyKey);
+  static Future<String?> passkey() async {
+    final saved = await _storage.read(key: _passkeyKey);
+    if (saved != null && saved.isNotEmpty) return saved;
+    // Migrate the passkey already saved in the previous RSS configuration without exposing it.
+    final legacy = await _storage.read(key: _legacyRssKey);
+    final uri = legacy == null ? null : Uri.tryParse(legacy);
+    final migrated = uri?.queryParameters['passkey'];
+    if (migrated != null && migrated.isNotEmpty) {
+      await _storage.write(key: _passkeyKey, value: migrated);
+      await _storage.delete(key: _legacyRssKey);
+      return migrated;
+    }
+    return null;
+  }
 
   static Future<void> clear() async {
     await _storage.delete(key: _usernameKey);
@@ -132,7 +146,7 @@ class FileList {
 
   static String? _cleanImdb(String? value) {
     if (value == null) return null;
-    final match = RegExp(r'tt?\d+', caseSensitive: false).firstMatch(value);
+    final match = RegExp(r'tt\d+', caseSensitive: false).firstMatch(value);
     return match?.group(0)?.toLowerCase();
   }
 
