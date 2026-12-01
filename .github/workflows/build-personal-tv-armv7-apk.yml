@@ -1,0 +1,56 @@
+name: Build VyseTV Personal TV APK (ARMv7)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - filelist-integration
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Android SDK components
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK command-line tools were not found under $ANDROID_SDK_ROOT"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "cmake;3.22.1" "ndk;27.0.12077973"
+
+      - name: Flutter dependencies
+        run: flutter pub get
+
+      - name: Build Android TV APK (ARMv7)
+        run: flutter build apk --release --flavor tv --target-platform android-arm
+
+      - name: Upload TV ARMv7 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vysetv-personal-tv-armv7
+          path: build/app/outputs/flutter-apk/app-tv-release.apk
+          if-no-files-found: error
+          retention-days: 7
