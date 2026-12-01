@@ -312,9 +312,9 @@ class _SourcesPageState extends State<SourcesPage> {
             AddonStream(
               addon: _fileListAddon,
               url: release.downloadUrl,
-              text: [release.title, release.category, release.size].where((part) => part.trim().isNotEmpty).join(' · '),
+              text: [release.title, release.category].where((part) => part.trim().isNotEmpty).join(' · '),
               name: release.title,
-              description: [if (release.category.isNotEmpty) release.category, if (release.size.isNotEmpty) release.size].join(' · '),
+              description: [if (release.seeders.isNotEmpty) '👤 ${release.seeders}', if (release.size.isNotEmpty) '💾 ${release.size}'].join(' · '),
               filename: release.title,
             ),
         ];
@@ -1538,7 +1538,13 @@ class _SourceRow extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (headline != null) ...[Text(headline, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: _headStyle), const SizedBox(height: 3)],
-                                  if (description.isNotEmpty) Text(description, maxLines: 7, overflow: TextOverflow.ellipsis, style: _descStyle),
+                                  if (description.isNotEmpty) s.addon.id == 'filelist'
+                                      ? Text.rich(TextSpan(children: [
+                                          if (s.description.contains('👤')) TextSpan(text: s.description.split(' · ').first, style: _descStyle.copyWith(color: const Color(0xFF3B82F6))),
+                                          if (s.description.contains('👤') && s.description.contains('💾')) TextSpan(text: ' · ', style: _descStyle),
+                                          if (s.description.contains('💾')) TextSpan(text: s.description.split(' · ').last, style: _descStyle),
+                                        ]), maxLines: 1, overflow: TextOverflow.ellipsis)
+                                      : Text(description, maxLines: 7, overflow: TextOverflow.ellipsis, style: _descStyle),
                                   if (!s.playable) ...[SizedBox(height: description.isEmpty ? 0 : 8), _Opens(link: s.external!, notice: s.notice)],
                                 ],
                               ),
