@@ -1,10 +1,8 @@
-// Personal FileList RSS integration. The feed URL contains a private passkey,
-// so it is kept only in the Android/iOS secure keychain, never in SharedPreferences.
+// FileList official API integration. Credentials are stored only in secure storage.
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
-import 'package:xml/xml.dart';
 
 class FileListRelease {
   const FileListRelease({
@@ -28,100 +26,126 @@ class FileList {
   FileList._();
 
   static const _storage = FlutterSecureStorage();
-  static const _key = 'filelist.rss.url';
+  static const _usernameKey = 'filelist.api.username';
+  static const _passkeyKey = 'filelist.api.passkey';
 
-  /// Save the personal RSS address on this device only.
-  static Future<void> saveFeedUrl(String value) async {
-    final uri = Uri.tryParse(value.trim());
-    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http') || uri.host.isEmpty) {
-      throw const FormatException('Introdu un link RSS HTTP sau HTTPS valid.');
+  static Future<void> saveCredentials({
+    required String username,
+    required String passkey,
+  }) async {
+    final user = username.trim();
+    final key = passkey.trim();
+    if (user.isEmpty || key.isEmpty) {
+      throw const FormatException('Introdu username-ul și passkey-ul FileList.');
     }
-    await _storage.write(key: _key, value: value.trim());
+    await _storage.write(key: _usernameKey, value: user);
+    await _storage.write(key: _passkeyKey, value: key);
   }
 
-  static Future<String?> feedUrl() => _storage.read(key: _key);
+  static Future<String?> username() => _storage.read(key: _usernameKey);
+  static Future<String?> passkey() => _storage.read(key: _passkeyKey);
 
-  static Future<void> clear() => _storage.delete(key: _key);
+  static Future<void> clear() async {
+    await _storage.delete(key: _usernameKey);
+    await _storage.delete(key: _passkeyKey);
+  }
 
-  /// Read the configured RSS feed. Never log the URL or response: both contain private links.
-  static Future<List<FileListRelease>> releases({int limit = 500}) async {
-    final address = await feedUrl();
-    if (address == null || address.isEmpty) return const [];
-    final uri = Uri.tryParse(address);
-    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http') || uri.host.isEmpty) {
-      throw const FormatException('Linkul RSS FileList nu este valid.');
+  static Future<Map<String, String>> _headers() async {
+    final user = await username();
+    final key = await passkey();
+    if (user == null || user.isEmpty || key == null || key.isEmpty) {
+      throw const FormatException('Configurează username-ul și passkey-ul FileList în Profil → FileList.');
     }
-
-    final response = await http.get(uri, headers: const {
-      'Accept': 'application/rss+xml, application/xml, text/xml, */*',
+    final token = base64Encode(utf8.encode('$user:$key'));
+    return {
+      'Authorization': 'Basic $token',
+      'Accept': 'application/json',
       'User-Agent': 'VyseTV/1.0',
-    }).timeout(const Duration(seconds: 20));
+    };
+  }
+
+  static Future<List<FileListRelease>> _request(Map<String, String> params) async {
+    final response = await http.get(
+      Uri.https('filelist.io', '/api.php', params),
+      headers: await _headers(),
+    ).timeout(const Duration(seconds: 20));
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw Exception('Autentificare FileList nereușită. Verifică username-ul și passkey-ul.');
+    }
+    if (response.statusCode == 429) {
+      throw Exception('Ai atins limita FileList de cereri pe oră. Încearcă mai târziu.');
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception('FileList a răspuns cu HTTP ${response.statusCode}.');
     }
 
-    final document = XmlDocument.parse(utf8.decode(response.bodyBytes, allowMalformed: true));
-    final items = document.findAllElements('item').take(limit);
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (decoded is! List) {
+      throw const FormatException('Răspuns API FileList neașteptat.');
+    }
     return [
-      for (final item in items)
-        if (_text(item, 'title').isNotEmpty && _text(item, 'link').isNotEmpty)
+      for (final raw in decoded)
+        if (raw is Map<String, dynamic> &&
+            (raw['name']?.toString().isNotEmpty ?? false) &&
+            (raw['download_link']?.toString().isNotEmpty ?? false))
           FileListRelease(
-            title: _text(item, 'title'),
-            downloadUrl: _text(item, 'link'),
-            imdbId: _imdb(_text(item, 'description')),
-            category: _text(item, 'category'),
-            size: _size(_text(item, 'description')),
-            published: _text(item, 'pubDate'),
+            title: raw['name'].toString(),
+            downloadUrl: raw['download_link'].toString(),
+            imdbId: _cleanImdb(raw['imdb']?.toString()),
+            category: raw['small_description']?.toString() ?? raw['category']?.toString() ?? '',
+            size: _formatSize(raw['size']),
+            published: raw['added']?.toString() ?? '',
           ),
     ];
   }
 
-  /// Prefer exact IMDb matching; fall back to normalized title and optional release year.
+  /// Search the full FileList index by IMDb ID or release name.
   static Future<List<FileListRelease>> search({
     required String title,
     String? imdbId,
     int? year,
-    int limit = 500,
   }) async {
-    final all = await releases(limit: limit);
-    final wantedImdb = _cleanImdb(imdbId);
-    if (wantedImdb != null) {
-      final exact = all.where((r) => _cleanImdb(r.imdbId) == wantedImdb).toList();
-      if (exact.isNotEmpty) return exact;
-    }
-
-    final wanted = _normalize(title);
-    if (wanted.isEmpty) return const [];
-    final yearText = year == null ? null : year.toString();
-    return all.where((r) {
-      final candidate = _normalize(r.title);
-      final titleMatches = candidate.contains(wanted) || wanted.contains(candidate);
-      final yearMatches = yearText == null || r.title.contains(yearText);
-      return titleMatches && yearMatches;
-    }).toList();
+    final imdb = _cleanImdb(imdbId);
+    final query = imdb ?? title.trim();
+    if (query.isEmpty) return const [];
+    return _request({
+      'action': 'search-torrents',
+      'type': imdb == null ? 'name' : 'imdb',
+      'query': query,
+      if (imdb != null && title.trim().isNotEmpty) 'name': title.trim(),
+    });
   }
 
-  static String _text(XmlElement parent, String name) =>
-      parent.getElement(name)?.innerText.trim() ?? '';
-
-  static String? _imdb(String text) {
-    final match = RegExp(r'imdb\.com/title/(tt\d+)', caseSensitive: false).firstMatch(text);
-    return match?.group(1)?.toLowerCase();
-  }
-
-  static String _size(String text) {
-    final match = RegExp(r'Size\s*:\s*([^<\r\n]+)', caseSensitive: false).firstMatch(text);
-    return match?.group(1)?.trim() ?? '';
+  /// Browse the newest torrents. FileList currently caps this endpoint at 100 per request.
+  static Future<List<FileListRelease>> latest({
+    int limit = 100,
+    String? category,
+  }) async {
+    final safeLimit = limit.clamp(1, 100);
+    return _request({
+      'action': 'latest-torrents',
+      'limit': '$safeLimit',
+      if (category != null && category.isNotEmpty) 'category': category,
+    });
   }
 
   static String? _cleanImdb(String? value) {
     if (value == null) return null;
-    final match = RegExp(r'tt\d+', caseSensitive: false).firstMatch(value);
+    final match = RegExp(r'tt?\d+', caseSensitive: false).firstMatch(value);
     return match?.group(0)?.toLowerCase();
   }
 
-  static String _normalize(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'\.\w{2,4}$'), '')
-      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+  static String _formatSize(dynamic value) {
+    final bytes = num.tryParse(value?.toString() ?? '');
+    if (bytes == null || bytes <= 0) return value?.toString() ?? '';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    var amount = bytes.toDouble();
+    var unit = 0;
+    while (amount >= 1024 && unit < units.length - 1) {
+      amount /= 1024;
+      unit++;
+    }
+    return '${amount.toStringAsFixed(amount >= 10 || unit == 0 ? 0 : 1)} ${units[unit]}';
+  }
 }
