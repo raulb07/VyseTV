@@ -119,6 +119,7 @@ class FileList {
     required String title,
     String? imdbId,
     int? year,
+    String? category,
   }) async {
     final imdb = _cleanImdb(imdbId);
     final query = imdb ?? title.trim();
@@ -127,6 +128,7 @@ class FileList {
       'action': 'search-torrents',
       'type': imdb == null ? 'name' : 'imdb',
       'query': query,
+      if (category != null && category.isNotEmpty) 'category': category,
       if (imdb != null && title.trim().isNotEmpty) 'name': title.trim(),
     });
   }
