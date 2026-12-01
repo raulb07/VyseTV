@@ -44,10 +44,21 @@ jobs:
       - name: Flutter dependencies
         run: flutter pub get
 
-      - name: Build Android TV APK (arm64)
+      - name: Build Android TV APK (ARMv7)
+        run: flutter build apk --release --flavor tv --target-platform android-arm
+
+      - name: Upload TV ARMv7 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vysetv-personal-tv-armv7
+          path: build/app/outputs/flutter-apk/app-tv-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build Android TV APK (ARM64)
         run: flutter build apk --release --flavor tv --target-platform android-arm64
 
-      - name: Upload TV APK
+      - name: Upload TV ARM64 APK
         uses: actions/upload-artifact@v4
         with:
           name: vysetv-personal-tv-android-arm64
