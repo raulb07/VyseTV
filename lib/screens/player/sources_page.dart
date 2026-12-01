@@ -1491,16 +1491,14 @@ class _SourceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = stream;
     // a release name is one long word: it may break at its dots ("…REMUX.DV.HDR.HEVC.TrueHD…")
-    final description = s.addon.id == 'filelist' && !phone
-        ? s.name
-        : s.usenet
+    final description = s.usenet
         ? [for (final l in s.description.split('\n')) l.contains(' ') ? l : l.replaceAll('.', '.​')].join('\n')
         : s.description;
     // a Usenet release: how it went before (AVAILABLE, UNAVAILABLE, an episode of the same
     // upload that failed or played), a season pack, a full disc, before the template's badges
     final badges = [if (s.usenet) for (final b in UsenetSearch.badgesOf(s)) _usenetBadge(b), ...s.badges];
     // the built-in Usenet source's results lead with what the release is ("4K WEB-DL • DV • HEVC")
-    final headline = ((s.usenet && s.addon.manifestUrl == Addon.usenet.manifestUrl) || (phone && s.addon.id == 'filelist')) && s.name.trim().isNotEmpty ? s.name.trim() : null;
+    final headline = ((s.usenet && s.addon.manifestUrl == Addon.usenet.manifestUrl) || s.addon.id == 'filelist') && s.name.trim().isNotEmpty ? s.name.trim() : null;
     // a torrent starts fetching its file list as soon as you point at it or press it
     void prepare() {
       if (s.torrent && !Debrid.active) Torrents.prepare(s.infoHash!, trackers: s.trackers, title: s.release);
@@ -1565,8 +1563,28 @@ class _SourceRow extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (playing) ...[_now, const SizedBox(height: 6)],
-                              if (headline != null) ...[Text(headline, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: _headStyle), const SizedBox(height: 3)],
-                              if (description.isNotEmpty) Text(description, maxLines: 7, overflow: TextOverflow.ellipsis, style: _descStyle),
+                              if (headline != null) ...[
+                                Text(
+                                  s.addon.id == 'filelist' ? headline.replaceAll('.', '.​') : headline,
+                                  maxLines: s.addon.id == 'filelist' ? null : 1,
+                                  overflow: s.addon.id == 'filelist' ? TextOverflow.visible : TextOverflow.ellipsis,
+                                  softWrap: s.addon.id == 'filelist',
+                                  style: _headStyle,
+                                ),
+                                const SizedBox(height: 3),
+                              ],
+                              if (description.isNotEmpty)
+                                s.addon.id == 'filelist'
+                                    ? Text.rich(
+                                        TextSpan(children: [
+                                          if (s.description.contains('👤')) TextSpan(text: s.description.split(' · ').first, style: _descStyle.copyWith(color: const Color(0xFF3B82F6))),
+                                          if (s.description.contains('👤') && s.description.contains('💾')) TextSpan(text: ' · ', style: _descStyle),
+                                          if (s.description.contains('💾')) TextSpan(text: s.description.split(' · ').last, style: _descStyle),
+                                        ]),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      )
+                                    : Text(description, maxLines: 7, overflow: TextOverflow.ellipsis, style: _descStyle),
                               if (!s.playable) ...[SizedBox(height: description.isEmpty ? 0 : 8), _Opens(link: s.external!, notice: s.notice)],
                               if (badges.isNotEmpty) ...[SizedBox(height: description.isEmpty ? 0 : 12), BadgeRow(badges: badges)],
                             ],
