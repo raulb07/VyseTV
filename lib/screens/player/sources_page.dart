@@ -262,30 +262,34 @@ class _SourcesPageState extends State<SourcesPage> {
     final from = t.inlineFrom;
     final inline = from == null ? const <AddonStream>[] : [for (final s in t.inline) ?AddonStream.parse(from, s)];
 
-    // Search the personal FileList API alongside the installed Stremio addons.
-    // Prefer IMDb matching, then fall back to the exact title if IMDb returns no releases.
+    // Search FileList by both IMDb and title. Either index can be incomplete,
+    // so merge both result sets instead of stopping after the first partial match.
     // FileList credentials and requests stay on-device and go only to filelist.io.
     List<FileListRelease> fileListReleases = const [];
     if (_ep == null && widget.anime == null && t.type == 'movie') {
       final title = (t.title?.trim().isNotEmpty ?? false) ? t.title!.trim() : _m.title.trim();
-      try {
-        fileListReleases = await FileList.search(
-          title: title,
-          imdbId: t.imdb,
-          year: t.year,
-        );
-        if (fileListReleases.isEmpty && t.imdb != null && title.isNotEmpty) {
-          fileListReleases = await FileList.search(title: title, year: t.year);
-        }
-      } catch (_) {
-        // A FileList API problem must not block results from the other addons.
-        // Retry by title if the IMDb-form request itself was rejected.
-        if (t.imdb != null && title.isNotEmpty) {
-          try {
-            fileListReleases = await FileList.search(title: title, year: t.year);
-          } catch (_) {}
+      final byImdb = <FileListRelease>[];
+      final byTitle = <FileListRelease>[];
+      if (t.imdb != null) {
+        try {
+          byImdb.addAll(await FileList.search(title: title, imdbId: t.imdb, year: t.year));
+        } catch (_) {
+          // Continue with title search if the IMDb endpoint rejects this query.
         }
       }
+      if (title.isNotEmpty) {
+        try {
+          byTitle.addAll(await FileList.search(title: title, year: t.year));
+        } catch (_) {
+          // A FileList API problem must not block results from other addons.
+        }
+      }
+      final seenFileList = <String>{};
+      fileListReleases = [
+        for (final release in [...byImdb, ...byTitle])
+          if (seenFileList.add(release.downloadUrl))
+            release,
+      ];
     }
     if (fileListReleases.isNotEmpty && !_addons.any((a) => a.manifestUrl == _fileListAddon.manifestUrl)) {
       _addons.add(_fileListAddon);
