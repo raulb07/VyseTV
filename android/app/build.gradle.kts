@@ -355,12 +355,12 @@ android {
     productFlavors {
         create("phone") {
             dimension = "edition"
-            resValue("string", "app_name", "VyseTV Personal")
+            manifestPlaceholders["appLabel"] = "VyseTV Personal"
         }
         create("tv") {
             dimension = "edition"
             applicationIdSuffix = ".tv"
-            resValue("string", "app_name", "VyseTV Personal TV")
+            manifestPlaceholders["appLabel"] = "VyseTV Personal TV"
         }
     }
 
