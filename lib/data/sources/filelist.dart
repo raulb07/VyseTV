@@ -11,6 +11,7 @@ class FileListRelease {
     required this.imdbId,
     required this.category,
     required this.size,
+    required this.seeders,
     required this.published,
   });
 
@@ -19,6 +20,7 @@ class FileListRelease {
   final String? imdbId;
   final String category;
   final String size;
+  final String seeders;
   final String published;
 }
 
@@ -109,6 +111,7 @@ class FileList {
             imdbId: _cleanImdb(raw['imdb']?.toString()),
             category: raw['small_description']?.toString() ?? raw['category']?.toString() ?? '',
             size: _formatSize(raw['size']),
+            seeders: (raw['seeders'] ?? raw['seeders_count'] ?? raw['seed'] ?? '').toString(),
             published: raw['added']?.toString() ?? '',
           ),
     ];
