@@ -262,18 +262,29 @@ class _SourcesPageState extends State<SourcesPage> {
     final from = t.inlineFrom;
     final inline = from == null ? const <AddonStream>[] : [for (final s in t.inline) ?AddonStream.parse(from, s)];
 
-    // FileList is a personal RSS source. Search only the feed entries returned by the user's
-    // own RSS; never send its private URL or download links to a third party.
+    // Search the personal FileList API alongside the installed Stremio addons.
+    // Prefer IMDb matching, then fall back to the exact title if IMDb returns no releases.
+    // FileList credentials and requests stay on-device and go only to filelist.io.
     List<FileListRelease> fileListReleases = const [];
     if (_ep == null && widget.anime == null && t.type == 'movie') {
+      final title = (t.title?.trim().isNotEmpty ?? false) ? t.title!.trim() : _m.title.trim();
       try {
         fileListReleases = await FileList.search(
-          title: t.title ?? _m.title,
+          title: title,
           imdbId: t.imdb,
           year: t.year,
         );
+        if (fileListReleases.isEmpty && t.imdb != null && title.isNotEmpty) {
+          fileListReleases = await FileList.search(title: title, year: t.year);
+        }
       } catch (_) {
-        // A missing or temporarily unavailable personal feed must not block other sources.
+        // A FileList API problem must not block results from the other addons.
+        // Retry by title if the IMDb-form request itself was rejected.
+        if (t.imdb != null && title.isNotEmpty) {
+          try {
+            fileListReleases = await FileList.search(title: title, year: t.year);
+          } catch (_) {}
+        }
       }
     }
     if (fileListReleases.isNotEmpty && !_addons.any((a) => a.manifestUrl == _fileListAddon.manifestUrl)) {
