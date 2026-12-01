@@ -312,9 +312,9 @@ class _SourcesPageState extends State<SourcesPage> {
             AddonStream(
               addon: _fileListAddon,
               url: release.downloadUrl,
-              text: [release.title, if (release.category.isNotEmpty) release.category, if (release.size.isNotEmpty) release.size].join(' · '),
-              name: 'FileList',
-              description: release.title,
+              text: [release.title, release.category, release.size].where((part) => part.trim().isNotEmpty).join(' · '),
+              name: release.title,
+              description: [if (release.category.isNotEmpty) release.category, if (release.size.isNotEmpty) release.size].join(' · '),
               filename: release.title,
             ),
         ];
@@ -1496,7 +1496,7 @@ class _SourceRow extends StatelessWidget {
     // upload that failed or played), a season pack, a full disc, before the template's badges
     final badges = [if (s.usenet) for (final b in UsenetSearch.badgesOf(s)) _usenetBadge(b), ...s.badges];
     // the built-in Usenet source's results lead with what the release is ("4K WEB-DL • DV • HEVC")
-    final headline = s.usenet && s.addon.manifestUrl == Addon.usenet.manifestUrl && s.name.trim().isNotEmpty ? s.name.trim() : null;
+    final headline = ((s.usenet && s.addon.manifestUrl == Addon.usenet.manifestUrl) || s.addon.id == 'filelist') && s.name.trim().isNotEmpty ? s.name.trim() : null;
     // a torrent starts fetching its file list as soon as you point at it or press it
     void prepare() {
       if (s.torrent && !Debrid.active) Torrents.prepare(s.infoHash!, trackers: s.trackers, title: s.release);
