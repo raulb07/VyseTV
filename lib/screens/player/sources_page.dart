@@ -1537,7 +1537,7 @@ class _SourceRow extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  if (headline != null) ...[Text(headline, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: _headStyle), const SizedBox(height: 3)],
+                                  if (headline != null) ...[Text(s.addon.id == 'filelist' ? headline.replaceAll('.', '.​') : headline, softWrap: true, overflow: TextOverflow.visible, style: _headStyle), const SizedBox(height: 3)],
                                   if (description.isNotEmpty) s.addon.id == 'filelist'
                                       ? Text.rich(TextSpan(children: [
                                           if (s.description.contains('👤')) TextSpan(text: s.description.split(' · ').first, style: _descStyle.copyWith(color: const Color(0xFF3B82F6))),
