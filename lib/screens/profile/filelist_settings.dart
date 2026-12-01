@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/sources/filelist.dart';
 import '../../core/theme.dart';
 
-/// Settings > FileList. API credentials are stored in the device secure storage.
+/// FileList API credentials and live catalogue browser.
 class FileListSettingsTab extends StatefulWidget {
   const FileListSettingsTab({super.key});
 
@@ -14,12 +14,34 @@ class FileListSettingsTab extends StatefulWidget {
 class _FileListSettingsTabState extends State<FileListSettingsTab> {
   final _username = TextEditingController();
   final _passkey = TextEditingController();
+  final _query = TextEditingController();
   bool _loading = true;
   bool _saving = false;
   bool _testing = false;
+  bool _fetching = false;
   bool _showPasskey = false;
   String? _message;
   bool _error = false;
+  String? _category;
+  List<FileListRelease> _items = const [];
+
+  static const _categories = <String, String>{
+    'Toate categoriile': '',
+    'Filme SD': '1',
+    'Filme DVD': '2',
+    'Filme DVD-RO': '3',
+    'Filme HD': '4',
+    'Filme 4K': '6',
+    'Filme HD-RO': '19',
+    'Filme Blu-Ray': '20',
+    'Filme 4K Blu-Ray': '26',
+    'Seriale HD': '21',
+    'Seriale SD': '23',
+    'Seriale 4K': '27',
+    'Desene': '15',
+    'Docs': '16',
+    'Anime': '24',
+  };
 
   @override
   void initState() {
@@ -68,17 +90,44 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
     }
   }
 
+  Future<void> _browse({bool search = false}) async {
+    if (_fetching) return;
+    setState(() { _fetching = true; _message = null; _error = false; });
+    try {
+      await FileList.saveCredentials(username: _username.text, passkey: _passkey.text);
+      final category = _category;
+      final query = _query.text.trim();
+      final results = search && query.isNotEmpty
+          ? await FileList.search(title: query, category: category)
+          : await FileList.latest(limit: 100, category: category);
+      if (mounted) {
+        setState(() {
+          _items = results;
+          _message = results.isEmpty ? 'Nu au fost găsite rezultate.' : '${results.length} rezultate afișate.';
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() { _message = e.toString().replaceFirst('Exception: ', ''); _error = true; });
+    } finally {
+      if (mounted) setState(() => _fetching = false);
+    }
+  }
+
   Future<void> _clear() async {
     await FileList.clear();
     _username.clear();
     _passkey.clear();
-    if (mounted) setState(() => _message = 'Datele FileList au fost șterse de pe acest dispozitiv.');
+    if (mounted) setState(() {
+      _items = const [];
+      _message = 'Datele FileList au fost șterse de pe acest dispozitiv.';
+    });
   }
 
   @override
   void dispose() {
     _username.dispose();
     _passkey.dispose();
+    _query.dispose();
     super.dispose();
   }
 
@@ -145,9 +194,113 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
                 TextButton(onPressed: _loading ? null : _clear, child: const Text('Șterge')),
               ],
             ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 18),
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: VyseColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: VyseColors.stroke),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Catalog FileList', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text(
+              'Răsfoiește cele mai noi torrenturi sau caută direct în catalogul FileList. API-ul returnează până la 100 de intrări la listarea celor mai recente.',
+              style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _query,
+              autocorrect: false,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _browse(search: true),
+              decoration: InputDecoration(
+                labelText: 'Caută film, serial sau IMDb',
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  tooltip: 'Caută',
+                  onPressed: _fetching ? null : () => _browse(search: true),
+                  icon: const Icon(Icons.search),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: _category ?? '',
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Categorie', border: OutlineInputBorder()),
+              items: [
+                for (final entry in _categories.entries)
+                  DropdownMenuItem<String>(value: entry.value, child: Text(entry.key)),
+              ],
+              onChanged: _fetching ? null : (value) => setState(() => _category = value == '' ? null : value),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: _fetching ? null : () => _browse(),
+                  icon: const Icon(Icons.new_releases_outlined),
+                  label: const Text('Cele mai noi'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _fetching ? null : () => _browse(search: true),
+                  icon: const Icon(Icons.search),
+                  label: const Text('Caută'),
+                ),
+              ],
+            ),
+            if (_fetching) ...[
+              const SizedBox(height: 16),
+              const Center(child: CircularProgressIndicator()),
+            ],
             if (_message != null) ...[
               const SizedBox(height: 12),
               Text(_message!, style: TextStyle(fontSize: 13, color: _error ? Colors.redAccent : VyseColors.accent)),
+            ],
+            if (_items.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              const Divider(color: VyseColors.stroke),
+              for (var i = 0; i < _items.length; i++) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2, right: 10),
+                        child: Icon(Icons.movie_outlined, size: 20, color: VyseColors.accent),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_items[i].title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 4),
+                            Text(
+                              [
+                                if (_items[i].category.isNotEmpty) _items[i].category,
+                                if (_items[i].size.isNotEmpty) _items[i].size,
+                                if (_items[i].published.isNotEmpty) _items[i].published,
+                              ].join(' · '),
+                              style: const TextStyle(fontSize: 12, color: VyseColors.textDim),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (i != _items.length - 1) const Divider(height: 1, color: VyseColors.stroke),
+              ],
             ],
           ],
         ),
