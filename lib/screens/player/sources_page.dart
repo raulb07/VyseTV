@@ -1491,12 +1491,16 @@ class _SourceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = stream;
     // a release name is one long word: it may break at its dots ("…REMUX.DV.HDR.HEVC.TrueHD…")
-    final description = s.usenet ? [for (final l in s.description.split('\n')) l.contains(' ') ? l : l.replaceAll('.', '.​')].join('\n') : s.description;
+    final description = s.addon.id == 'filelist' && !phone
+        ? s.name
+        : s.usenet
+        ? [for (final l in s.description.split('\n')) l.contains(' ') ? l : l.replaceAll('.', '.​')].join('\n')
+        : s.description;
     // a Usenet release: how it went before (AVAILABLE, UNAVAILABLE, an episode of the same
     // upload that failed or played), a season pack, a full disc, before the template's badges
     final badges = [if (s.usenet) for (final b in UsenetSearch.badgesOf(s)) _usenetBadge(b), ...s.badges];
     // the built-in Usenet source's results lead with what the release is ("4K WEB-DL • DV • HEVC")
-    final headline = ((s.usenet && s.addon.manifestUrl == Addon.usenet.manifestUrl) || s.addon.id == 'filelist') && s.name.trim().isNotEmpty ? s.name.trim() : null;
+    final headline = ((s.usenet && s.addon.manifestUrl == Addon.usenet.manifestUrl) || (phone && s.addon.id == 'filelist')) && s.name.trim().isNotEmpty ? s.name.trim() : null;
     // a torrent starts fetching its file list as soon as you point at it or press it
     void prepare() {
       if (s.torrent && !Debrid.active) Torrents.prepare(s.infoHash!, trackers: s.trackers, title: s.release);
