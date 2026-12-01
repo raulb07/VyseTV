@@ -274,16 +274,27 @@ class _SourcesPageState extends State<SourcesPage> {
         try {
           byImdb.addAll(await FileList.search(title: title, imdbId: t.imdb, year: t.year));
         } catch (_) {
-          // Continue with title search if the IMDb endpoint rejects this query.
+          // Continue with title variants if the IMDb endpoint rejects this query.
         }
       }
-      if (title.isNotEmpty) {
+
+      // Punctuation differs between TMDB titles and tracker release names.
+      // Try the original title plus common ampersand variants (e.g. "A & B",
+      // "A and B", and "A B") so a symbol mismatch cannot hide a valid release.
+      final titleVariants = <String>{
+        title,
+        title.replaceAll('&', 'and'),
+        title.replaceAll('&', ' '),
+        title.replaceAll(RegExp(r'\\s+'), ' ').trim(),
+      }.where((value) => value.isNotEmpty).toList();
+      for (final variant in titleVariants) {
         try {
-          byTitle.addAll(await FileList.search(title: title, year: t.year));
+          byTitle.addAll(await FileList.search(title: variant, year: t.year));
         } catch (_) {
           // A FileList API problem must not block results from other addons.
         }
       }
+
       final seenFileList = <String>{};
       fileListReleases = [
         for (final release in [...byImdb, ...byTitle])
