@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/sources/filelist.dart';
 import '../../core/theme.dart';
 
-/// Settings > FileList. The RSS address is stored in the device keychain.
+/// Settings > FileList. API credentials are stored in the device secure storage.
 class FileListSettingsTab extends StatefulWidget {
   const FileListSettingsTab({super.key});
 
@@ -12,11 +12,12 @@ class FileListSettingsTab extends StatefulWidget {
 }
 
 class _FileListSettingsTabState extends State<FileListSettingsTab> {
-  final _controller = TextEditingController();
+  final _username = TextEditingController();
+  final _passkey = TextEditingController();
   bool _loading = true;
   bool _saving = false;
   bool _testing = false;
-  bool _showAddress = false;
+  bool _showPasskey = false;
   String? _message;
   bool _error = false;
 
@@ -28,11 +29,14 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
 
   Future<void> _load() async {
     try {
-      final value = await FileList.feedUrl();
-      if (mounted) _controller.text = value ?? '';
+      final values = await Future.wait([FileList.username(), FileList.passkey()]);
+      if (mounted) {
+        _username.text = values[0] ?? '';
+        _passkey.text = values[1] ?? '';
+      }
     } catch (_) {
       if (mounted) {
-        _message = 'Nu am putut citi adresa salvată în spațiul securizat.';
+        _message = 'Nu am putut citi datele din spațiul securizat.';
         _error = true;
       }
     }
@@ -40,10 +44,10 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
   }
 
   Future<void> _save() async {
-    setState(() { _saving = true; _message = null; });
+    setState(() { _saving = true; _message = null; _error = false; });
     try {
-      await FileList.saveFeedUrl(_controller.text);
-      if (mounted) setState(() => _message = 'Adresa RSS a fost salvată în siguranță pe acest dispozitiv.');
+      await FileList.saveCredentials(username: _username.text, passkey: _passkey.text);
+      if (mounted) setState(() => _message = 'Datele API au fost salvate securizat pe acest telefon.');
     } catch (e) {
       if (mounted) setState(() { _message = e.toString().replaceFirst('FormatException: ', ''); _error = true; });
     } finally {
@@ -54,11 +58,11 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
   Future<void> _test() async {
     setState(() { _testing = true; _message = null; _error = false; });
     try {
-      await FileList.saveFeedUrl(_controller.text);
-      final items = await FileList.releases();
-      if (mounted) setState(() => _message = 'Conexiune reușită. Feed-ul conține ${items.length} elemente.');
+      await FileList.saveCredentials(username: _username.text, passkey: _passkey.text);
+      final items = await FileList.latest(limit: 5);
+      if (mounted) setState(() => _message = 'Conexiune API reușită. FileList a returnat ${items.length} rezultate recente.');
     } catch (e) {
-      if (mounted) setState(() { _message = 'Nu am putut citi feed-ul: ${e.toString()}'; _error = true; });
+      if (mounted) setState(() { _message = e.toString().replaceFirst('Exception: ', ''); _error = true; });
     } finally {
       if (mounted) setState(() => _testing = false);
     }
@@ -66,13 +70,15 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
 
   Future<void> _clear() async {
     await FileList.clear();
-    _controller.clear();
-    if (mounted) setState(() => _message = 'Adresa FileList a fost ștearsă de pe acest dispozitiv.');
+    _username.clear();
+    _passkey.clear();
+    if (mounted) setState(() => _message = 'Datele FileList au fost șterse de pe acest dispozitiv.');
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _username.dispose();
+    _passkey.dispose();
     super.dispose();
   }
 
@@ -90,33 +96,39 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('FileList RSS', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const Text('FileList API', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             const Text(
-              'Introdu adresa RSS personală FileList. Aceasta conține o cheie privată: rămâne doar în spațiul securizat al telefonului și nu este trimisă în contul VyseTV.',
+              'Introdu username-ul FileList și passkey-ul API (NU parola contului). Datele sunt păstrate doar în spațiul securizat al telefonului. Nu le trimite în chat.',
               style: TextStyle(fontSize: 13, color: VyseColors.textDim, height: 1.45),
             ),
             const SizedBox(height: 16),
             if (_loading)
               const Center(child: CircularProgressIndicator())
-            else
+            else ...[
               TextField(
-                controller: _controller,
-                obscureText: !_showAddress,
+                controller: _username,
                 autocorrect: false,
                 enableSuggestions: false,
-                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: 'Username FileList', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _passkey,
+                obscureText: !_showPasskey,
+                autocorrect: false,
+                enableSuggestions: false,
                 decoration: InputDecoration(
-                  labelText: 'Adresa RSS FileList',
-                  hintText: 'https://…',
-                  suffixIcon: IconButton(
-                    tooltip: _showAddress ? 'Ascunde adresa' : 'Afișează adresa',
-                    onPressed: () => setState(() => _showAddress = !_showAddress),
-                    icon: Icon(_showAddress ? Icons.visibility_off : Icons.visibility),
-                  ),
+                  labelText: 'Passkey API FileList',
                   border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    tooltip: _showPasskey ? 'Ascunde' : 'Afișează',
+                    onPressed: () => setState(() => _showPasskey = !_showPasskey),
+                    icon: Icon(_showPasskey ? Icons.visibility_off : Icons.visibility),
+                  ),
                 ),
               ),
+            ],
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
@@ -128,12 +140,9 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
                 ),
                 OutlinedButton(
                   onPressed: _testing || _loading ? null : _test,
-                  child: Text(_testing ? 'Se verifică…' : 'Testează feed-ul'),
+                  child: Text(_testing ? 'Se verifică…' : 'Testează API'),
                 ),
-                TextButton(
-                  onPressed: _loading ? null : _clear,
-                  child: const Text('Șterge'),
-                ),
+                TextButton(onPressed: _loading ? null : _clear, child: const Text('Șterge')),
               ],
             ),
             if (_message != null) ...[
