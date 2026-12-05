@@ -318,14 +318,14 @@ class _SourcesPageState extends State<SourcesPage> {
       String normalizedWords(String value) => value
           .toLowerCase()
           .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-          .replaceAll(RegExp(r'\\s+'), ' ')
+          .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
       final titleVariants = <String>{
         for (final value in searchTitles) ...[
           value,
           value.replaceAll('&', 'and'),
           value.replaceAll('&', ' '),
-          value.replaceAll(RegExp(r'\\s+'), ' ').trim(),
+          value.replaceAll(RegExp(r'\s+'), ' ').trim(),
           normalizedWords(value),
           normalizedWords(value).replaceAll(' ', ''),
         ],
