@@ -3155,7 +3155,7 @@ class _AddonsTabState extends State<_AddonsTab> {
 
   List<Widget> _orderedAddonRows(List<Addon> addons) {
     final count = addons.length + 1;
-    final position = AppSettings.fileListPosition.value.clamp(0, addons.length);
+    final position = AppSettings.fileListPosition.value.clamp(0, addons.length).toInt();
     final rows = <Widget>[];
     var addonIndex = 0;
     for (var i = 0; i < count; i++) {
@@ -3163,7 +3163,7 @@ class _AddonsTabState extends State<_AddonsTab> {
         rows.add(_FileListAddonRow(
           index: i,
           count: count,
-          onMove: (delta) => AppSettings.fileListPosition.set((position + delta).clamp(0, addons.length)),
+          onMove: (delta) => AppSettings.fileListPosition.set((position + delta).clamp(0, addons.length).toInt()),
         ));
       } else {
         final addon = addons[addonIndex++];
