@@ -266,7 +266,7 @@ class _SourcesPageState extends State<SourcesPage> {
     // so merge both result sets instead of stopping after the first partial match.
     // FileList credentials and requests stay on-device and go only to filelist.io.
     List<FileListRelease> fileListReleases = const [];
-    if (widget.anime == null && (t.type == 'movie' || t.type == 'series')) {
+    if (AppSettings.fileListEnabled.value && widget.anime == null && (t.type == 'movie' || t.type == 'series')) {
       final title = (t.title?.trim().isNotEmpty ?? false) ? t.title!.trim() : _m.title.trim();
       final byImdb = <FileListRelease>[];
       final byTitle = <FileListRelease>[];
