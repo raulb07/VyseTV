@@ -290,6 +290,26 @@ class _SourcesPageState extends State<SourcesPage> {
           .replaceAll('ț', 't').replaceAll('Ț', 'T')
           .replaceAll('ţ', 't').replaceAll('Ţ', 'T');
       final searchTitles = <String>{title, withoutRomanianDiacritics(title)};
+
+      // FileList releases for TV shows are usually named after the episode,
+      // not just the series. Search the episode title and common SxxExx /
+      // 1x01 release forms as well as the series title.
+      if (t.type == 'series' && _ep != null) {
+        final season = _ep!.season;
+        final episode = _ep!.number;
+        final season2 = season.toString().padLeft(2, '0');
+        final episode2 = episode.toString().padLeft(2, '0');
+        final episodeName = _ep!.name?.trim() ?? '';
+        if (episodeName.isNotEmpty) {
+          searchTitles.add(episodeName);
+          searchTitles.add(withoutRomanianDiacritics(episodeName));
+          searchTitles.add('$title $episodeName');
+        }
+        searchTitles.add('$title S${season2}E${episode2}');
+        searchTitles.add('$title ${season}x${episode2}');
+        searchTitles.add('$title ${season} ${episode2}');
+      }
+
       final titleVariants = <String>{
         for (final value in searchTitles) ...[
           value,
