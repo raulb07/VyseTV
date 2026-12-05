@@ -158,7 +158,7 @@ class _SourcesPageState extends State<SourcesPage> {
     id: 'filelist',
     name: 'FileList',
     streams: true,
-    streamTypes: ['movie'],
+    streamTypes: ['movie', 'series'],
   );
 
   // (growable: the addon whose details carry streams of their own joins it)
@@ -266,7 +266,7 @@ class _SourcesPageState extends State<SourcesPage> {
     // so merge both result sets instead of stopping after the first partial match.
     // FileList credentials and requests stay on-device and go only to filelist.io.
     List<FileListRelease> fileListReleases = const [];
-    if (_ep == null && widget.anime == null && t.type == 'movie') {
+    if (widget.anime == null && (t.type == 'movie' || t.type == 'series')) {
       final title = (t.title?.trim().isNotEmpty ?? false) ? t.title!.trim() : _m.title.trim();
       final byImdb = <FileListRelease>[];
       final byTitle = <FileListRelease>[];
