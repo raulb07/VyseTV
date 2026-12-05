@@ -311,12 +311,23 @@ class _SourcesPageState extends State<SourcesPage> {
         searchTitles.add('$title ${season} ${episode2}');
       }
 
+      // Tracker titles vary in punctuation and spacing (e.g. Spider-Man vs
+      // Spider Man). Query both readable and compact normalized forms so a
+      // release is not missed just because TMDB and FileList format a title
+      // differently.
+      String normalizedWords(String value) => value
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+          .replaceAll(RegExp(r'\\s+'), ' ')
+          .trim();
       final titleVariants = <String>{
         for (final value in searchTitles) ...[
           value,
           value.replaceAll('&', 'and'),
           value.replaceAll('&', ' '),
           value.replaceAll(RegExp(r'\\s+'), ' ').trim(),
+          normalizedWords(value),
+          normalizedWords(value).replaceAll(' ', ''),
         ],
       }.where((value) => value.isNotEmpty).toList();
       for (final variant in titleVariants) {
