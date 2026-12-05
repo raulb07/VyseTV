@@ -3006,6 +3006,64 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
 // ───────────────────────── Addons ─────────────────────────
 
+class _FileListAddonRow extends StatefulWidget {
+  const _FileListAddonRow();
+
+  @override
+  State<_FileListAddonRow> createState() => _FileListAddonRowState();
+}
+
+class _FileListAddonRowState extends State<_FileListAddonRow> {
+  bool _configuring = false;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AppSettings.fileListEnabled,
+    builder: (context, _) => Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .07), borderRadius: BorderRadius.circular(10)),
+                child: const Icon(Icons.cloud_download_outlined, color: VyseColors.textDim, size: 21),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Flexible(child: Text('FileList', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                      const SizedBox(width: 8),
+                      if (!AppSettings.fileListEnabled.value)
+                        const _Kind('Off', Icons.block_rounded),
+                      if (AppSettings.fileListEnabled.value)
+                        const _Kind('Built-in', Icons.verified_rounded),
+                    ]),
+                    const SizedBox(height: 4),
+                    const Text('Personal torrent catalogue · API credentials stay on this device', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              _SmallButton(label: _configuring ? 'Close' : 'Configure', icon: Icons.settings_outlined, onTap: () => setState(() => _configuring = !_configuring)),
+              const SizedBox(width: 12),
+              _Switch(value: AppSettings.fileListEnabled.value, onChanged: AppSettings.fileListEnabled.set),
+            ],
+          ),
+        ),
+        if (_configuring) const FileListSettingsTab(),
+        const Divider(height: 1, thickness: 1, color: VyseColors.stroke),
+      ],
+    ),
+  );
+}
+
 class _AddonsTab extends StatefulWidget {
   const _AddonsTab();
 
@@ -3058,11 +3116,6 @@ class _AddonsTabState extends State<_AddonsTab> {
   Widget build(BuildContext context) => Column(
     children: [
       const _StreamingModeNote(),
-      _Section(
-        title: 'FileList',
-        subtitle: 'Your FileList API account and catalogue. Credentials stay securely on this device.',
-        children: const [FileListSettingsTab()],
-      ),
       _Section(
         title: 'Add an addon',
         subtitle: 'Paste a Stremio addon link, or a plugin repository (a repo.json or a scraper list). Metadata addons add their catalogs to Home, Discover and search; '
@@ -3157,14 +3210,16 @@ class _AddonsTabState extends State<_AddonsTab> {
           subtitle: list.isEmpty
               ? null
               : 'Home rows and sources follow this order. Torrent results play with P2P streaming (Playback) or your debrid service (Debrid).',
-          children: list.isEmpty
-              ? const [
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 22),
-                    child: Text('No addons yet. Paste one above.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
-                  ),
-                ]
-              : [for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1)],
+          children: [
+            _FileListAddonRow(),
+            if (list.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 22),
+                child: Text('No other addons yet. Paste one above to add more.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
+              )
+            else
+              for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),
+          ],
         ),
       ),
       const _AddonLists(),
