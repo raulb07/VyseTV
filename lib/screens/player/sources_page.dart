@@ -1578,7 +1578,7 @@ class _SourceRow extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  if (headline != null) ...[Text(s.addon.id == 'filelist' ? headline.replaceAll('.', '.​') : headline, softWrap: true, overflow: TextOverflow.visible, style: _headStyle), const SizedBox(height: 3)],
+                                  if (headline != null) ...[Text(s.addon.id == 'filelist' ? headline.replaceAll('.', '.​') : headline, softWrap: true, overflow: TextOverflow.visible, style: _descStyle), const SizedBox(height: 3)],
                                   if (description.isNotEmpty) s.addon.id == 'filelist'
                                       ? Text.rich(TextSpan(children: [
                                           if (s.description.contains('👤')) TextSpan(text: s.description.split(' · ').first, style: _descStyle.copyWith(color: const Color(0xFF3B82F6))),
@@ -1612,7 +1612,7 @@ class _SourceRow extends StatelessWidget {
                                   maxLines: s.addon.id == 'filelist' ? null : 1,
                                   overflow: s.addon.id == 'filelist' ? TextOverflow.visible : TextOverflow.ellipsis,
                                   softWrap: s.addon.id == 'filelist',
-                                  style: _headStyle,
+                                  style: s.addon.id == 'filelist' ? _descStyle : _headStyle,
                                 ),
                                 const SizedBox(height: 3),
                               ],
