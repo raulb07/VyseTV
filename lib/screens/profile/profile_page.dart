@@ -3007,7 +3007,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 // ───────────────────────── Addons ─────────────────────────
 
 class _FileListAddonRow extends StatefulWidget {
-  const _FileListAddonRow();
+  const _FileListAddonRow({required this.index, required this.count, required this.onMove});
+  final int index;
+  final int count;
+  final ValueChanged<int> onMove;
 
   @override
   State<_FileListAddonRow> createState() => _FileListAddonRowState();
@@ -3059,12 +3062,10 @@ class _FileListAddonRowState extends State<_FileListAddonRow> {
         final controls = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _SmallButton(
-              label: _configuring ? 'Close' : 'Configure',
-              icon: Icons.settings_outlined,
-              onTap: () => setState(() => _configuring = !_configuring),
-            ),
-            const SizedBox(width: 12),
+            _IconAction(icon: Icons.arrow_upward_rounded, tooltip: 'Move up', onTap: widget.index == 0 ? null : () => widget.onMove(-1)),
+            _IconAction(icon: Icons.arrow_downward_rounded, tooltip: 'Move down', onTap: widget.index == widget.count - 1 ? null : () => widget.onMove(1)),
+            _IconAction(icon: Icons.tune_rounded, tooltip: _configuring ? 'Close configuration' : 'Configure', onTap: () => setState(() => _configuring = !_configuring)),
+            const SizedBox(width: 8),
             _Switch(value: on, onChanged: AppSettings.fileListEnabled.set),
           ],
         );
@@ -3150,6 +3151,26 @@ class _AddonsTabState extends State<_AddonsTab> {
       _message = '$e';
     }
     if (mounted) setState(() => _busy = false);
+  }
+
+  List<Widget> _orderedAddonRows(List<Addon> addons) {
+    final count = addons.length + 1;
+    final position = AppSettings.fileListPosition.value.clamp(0, addons.length);
+    final rows = <Widget>[];
+    var addonIndex = 0;
+    for (var i = 0; i < count; i++) {
+      if (i == position) {
+        rows.add(_FileListAddonRow(
+          index: i,
+          count: count,
+          onMove: (delta) => AppSettings.fileListPosition.set((position + delta).clamp(0, addons.length)),
+        ));
+      } else {
+        final addon = addons[addonIndex++];
+        rows.add(_AddonRow(addon: addon, first: i == 0, last: i == count - 1));
+      }
+    }
+    return rows;
   }
 
   @override
@@ -3251,7 +3272,7 @@ class _AddonsTabState extends State<_AddonsTab> {
               ? null
               : 'Home rows and sources follow this order. Torrent results play with P2P streaming (Playback) or your debrid service (Debrid).',
           children: [
-            _FileListAddonRow(),
+            ..._orderedAddonRows(list),
             if (list.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 22),
