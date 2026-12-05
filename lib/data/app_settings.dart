@@ -90,6 +90,8 @@ class AppSettings {
   // Stremio addons you installed (JSON list; their links can hold your debrid keys, so they
   // travel only to your own account)
   static final addons = Setting<String>('addons.list', '[]');
+  // FileList is a built-in source addon; enabled state follows the addon settings.
+  static final fileListEnabled = Setting<bool>('addons.filelist.enabled', true);
 
   // Playback
   static final streamingMode = Setting<bool>('play.streaming', true);
@@ -254,7 +256,7 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames,
-        addons, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, autoSubtitles, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
+        addons, fileListEnabled, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, autoSubtitles, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, trackAniList, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
