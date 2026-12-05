@@ -3017,51 +3017,91 @@ class _FileListAddonRowState extends State<_FileListAddonRow> {
   bool _configuring = false;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: AppSettings.fileListEnabled,
-    builder: (context, _) => Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .07), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.cloud_download_outlined, color: VyseColors.textDim, size: 21),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      const Flexible(child: Text('FileList', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
-                      const SizedBox(width: 8),
-                      if (!AppSettings.fileListEnabled.value)
-                        const _Kind('Off', Icons.block_rounded),
-                      if (AppSettings.fileListEnabled.value)
-                        const _Kind('Built-in', Icons.verified_rounded),
-                    ]),
-                    const SizedBox(height: 4),
-                    const Text('Personal torrent catalogue · API credentials stay on this device', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              _SmallButton(label: _configuring ? 'Close' : 'Configure', icon: Icons.settings_outlined, onTap: () => setState(() => _configuring = !_configuring)),
-              const SizedBox(width: 12),
-              _Switch(value: AppSettings.fileListEnabled.value, onChanged: AppSettings.fileListEnabled.set),
-            ],
+  Widget build(BuildContext context) {
+    final phone = Layout.isPhone(context);
+    return ListenableBuilder(
+      listenable: AppSettings.fileListEnabled,
+      builder: (context, _) {
+        final on = AppSettings.fileListEnabled.value;
+        final logo = Container(
+          width: 46,
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .07),
+            borderRadius: BorderRadius.circular(11),
           ),
-        ),
-        if (_configuring) const FileListSettingsTab(),
-        const Divider(height: 1, thickness: 1, color: VyseColors.stroke),
-      ],
-    ),
-  );
+          child: const Icon(Icons.cloud_download_outlined, color: VyseColors.textDim, size: 23),
+        );
+        final info = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('FileList', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
+                if (on) const _Kind('Built in', Icons.verified_outlined),
+                if (!on) const _Kind('Off', Icons.block_rounded),
+                const _Kind('Sources', Icons.play_circle_outline_rounded),
+              ],
+            ),
+            const SizedBox(height: 5),
+            const Text(
+              'Personal torrent catalogue · API credentials stay on this device',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: VyseColors.textDim, height: 1.35),
+            ),
+          ],
+        );
+        final controls = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SmallButton(
+              label: _configuring ? 'Close' : 'Configure',
+              icon: Icons.settings_outlined,
+              onTap: () => setState(() => _configuring = !_configuring),
+            ),
+            const SizedBox(width: 12),
+            _Switch(value: on, onChanged: AppSettings.fileListEnabled.set),
+          ],
+        );
+
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: phone
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [logo, const SizedBox(width: 14), Expanded(child: info)],
+                        ),
+                        const SizedBox(height: 10),
+                        Align(alignment: Alignment.centerRight, child: controls),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        logo,
+                        const SizedBox(width: 16),
+                        Expanded(child: info),
+                        const SizedBox(width: 16),
+                        controls,
+                      ],
+                    ),
+            ),
+            if (_configuring) const FileListSettingsTab(),
+            const Divider(height: 1, thickness: 1, color: VyseColors.stroke),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _AddonsTab extends StatefulWidget {
