@@ -17,6 +17,7 @@ import '../../core/platform/tizen_tv.dart' show LinuxTv;
 import '../../core/lean.dart';
 import '../../data/sources/addons.dart';
 import '../../data/sources/filelist.dart';
+import '../../data/app_settings.dart';
 import '../../data/sources/debrid/debrid.dart' show Debrid;
 import '../../data/anime/anilist.dart';
 import '../../data/anime/anime_sources.dart' show AnimeTarget;
