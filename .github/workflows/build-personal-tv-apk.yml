@@ -1,10 +1,8 @@
 name: Build VyseTV Personal TV APK
 
 on:
+  # Manual only: supported automatic builds are phone ARM64 and TV ARMv7.
   workflow_dispatch:
-  push:
-    branches:
-      - filelist-integration
 
 permissions:
   contents: read
