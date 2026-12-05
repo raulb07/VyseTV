@@ -90,7 +90,6 @@ enum _Tab {
   sources('Sources', 'Where films and shows play from, and in what order. Synced with your account.', Icons.dns_outlined),
   debrid('Debrid', 'Stream torrents from a debrid service instead of peer to peer. Saved on this device.', Icons.cloud_download_outlined),
   usenet('Usenet', 'Your own Usenet providers and Newznab indexers, searched and played straight from this device. Saved on this device.', Icons.newspaper_outlined),
-  filelist('FileList', 'Search and browse your FileList catalogue through its API. Credentials stay on this device.', Icons.rss_feed_rounded),
   playback('Playback', 'How videos play by default. Saved on this device.', Icons.play_circle_outline_rounded),
   subtitles('Subtitles', 'Default captions for the player. Saved on this device.', Icons.closed_caption_outlined),
   about('About', 'VyseTV, its version and where to find us.', Icons.info_outline_rounded),
@@ -149,7 +148,6 @@ class _ProfilePageState extends State<ProfilePage> {
             _Tab.sources => const _SourcesTab(),
             _Tab.debrid => const _DebridTab(),
             _Tab.usenet => const _UsenetTab(),
-            _Tab.filelist => const FileListSettingsTab(),
             _Tab.playback => const _PlaybackTab(),
             _Tab.subtitles => const _SubtitlesTab(),
             _Tab.about => const _AboutTab(),
@@ -3060,6 +3058,11 @@ class _AddonsTabState extends State<_AddonsTab> {
   Widget build(BuildContext context) => Column(
     children: [
       const _StreamingModeNote(),
+      _Section(
+        title: 'FileList',
+        subtitle: 'Your FileList API account and catalogue. Credentials stay securely on this device.',
+        children: const [FileListSettingsTab()],
+      ),
       _Section(
         title: 'Add an addon',
         subtitle: 'Paste a Stremio addon link, or a plugin repository (a repo.json or a scraper list). Metadata addons add their catalogs to Home, Discover and search; '
