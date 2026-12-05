@@ -92,6 +92,8 @@ class AppSettings {
   static final addons = Setting<String>('addons.list', '[]');
   // FileList is a built-in source addon; enabled state follows the addon settings.
   static final fileListEnabled = Setting<bool>('addons.filelist.enabled', true);
+  // Position of FileList among Your addons (0 = first). Kept separately from installed addons.
+  static final fileListPosition = Setting<int>('addons.filelist.position', 0);
 
   // Playback
   static final streamingMode = Setting<bool>('play.streaming', true);
