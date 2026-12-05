@@ -278,14 +278,25 @@ class _SourcesPageState extends State<SourcesPage> {
         }
       }
 
-      // Punctuation differs between TMDB titles and tracker release names.
-      // Try the original title plus common ampersand variants (e.g. "A & B",
-      // "A and B", and "A B") so a symbol mismatch cannot hide a valid release.
+      // Tracker release names often omit Romanian diacritics (e.g. "Fierbinti"
+      // instead of "Fierbinți"). Search both the metadata title and its ASCII form,
+      // including common punctuation/ampersand variants.
+      String withoutRomanianDiacritics(String value) => value
+          .replaceAll('ă', 'a').replaceAll('Ă', 'A')
+          .replaceAll('â', 'a').replaceAll('Â', 'A')
+          .replaceAll('î', 'i').replaceAll('Î', 'I')
+          .replaceAll('ș', 's').replaceAll('Ș', 'S')
+          .replaceAll('ş', 's').replaceAll('Ş', 'S')
+          .replaceAll('ț', 't').replaceAll('Ț', 'T')
+          .replaceAll('ţ', 't').replaceAll('Ţ', 'T');
+      final searchTitles = <String>{title, withoutRomanianDiacritics(title)};
       final titleVariants = <String>{
-        title,
-        title.replaceAll('&', 'and'),
-        title.replaceAll('&', ' '),
-        title.replaceAll(RegExp(r'\\s+'), ' ').trim(),
+        for (final value in searchTitles) ...[
+          value,
+          value.replaceAll('&', 'and'),
+          value.replaceAll('&', ' '),
+          value.replaceAll(RegExp(r'\\s+'), ' ').trim(),
+        ],
       }.where((value) => value.isNotEmpty).toList();
       for (final variant in titleVariants) {
         try {
