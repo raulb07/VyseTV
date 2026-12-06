@@ -12,6 +12,9 @@ on:
       - 'lib/data/sources/filelist.dart'
       - 'lib/screens/profile/filelist_settings.dart'
       - 'lib/screens/player/sources_page.dart'
+      - 'lib/data/sources/torrents.dart'
+      - 'lib/data/sources/torrent_file_ask.dart'
+      - 'lib/data/sources/torrent_file_pick.dart'
 
 permissions:
   contents: read
@@ -42,6 +45,9 @@ jobs:
           cp lib/data/sources/filelist.dart upstream/lib/data/sources/filelist.dart
           cp lib/screens/profile/filelist_settings.dart upstream/lib/screens/profile/filelist_settings.dart
           cp lib/screens/player/sources_page.dart upstream/lib/screens/player/sources_page.dart
+          cp lib/data/sources/torrents.dart upstream/lib/data/sources/torrents.dart
+          cp lib/data/sources/torrent_file_ask.dart upstream/lib/data/sources/torrent_file_ask.dart
+          cp lib/data/sources/torrent_file_pick.dart upstream/lib/data/sources/torrent_file_pick.dart
           cd upstream
           set -euxo pipefail
           python3 integrate_filelist.py
