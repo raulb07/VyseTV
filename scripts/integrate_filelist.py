@@ -183,10 +183,9 @@ if "List<Widget> _orderedAddonRows" not in s:
     s = s.replace(anchor, method + anchor, 1)
 
 old = "for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),"
-if old in s:
-    s = s.replace(old, "const SizedBox.shrink(),", 1)
-elif "const SizedBox.shrink()," not in s:
+if old not in s:
     raise SystemExit("Could not locate installed addon rows")
+s = s.replace(old, "_orderedAddonRows(list),", 1)
 p.write_text(s)
 
 # Inject FileList results into the native sources page. Search IMDb first, then a small
