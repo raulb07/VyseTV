@@ -1,4 +1,5 @@
 name: Build VyseTV raulb07 1.0.9 + FileList APKs
+# Re-run after fixing ordered palette substitutions in the integration script.
 
 on:
   workflow_dispatch:
