@@ -391,7 +391,7 @@ p.write_text(s)
 p = root / "lib/screens/player/player_page.dart"
 s = p.read_text()
 s = s.replace(", again: again ? LastSource.of(media) : null", "")
-s = s.replace("      again: again ? LastSource.of(a.media) : null,\\n", "")
+s = re.sub(r"^\\s*again: again \\? LastSource\\.of\\(a\\.media\\) : null,\\s*$", "", s, flags=re.M)
 p.write_text(s)
 
 print("FileList integration applied: Your addons card, Configure screen, all sources, and episode-aware search.")
