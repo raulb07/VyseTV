@@ -96,3 +96,5 @@ jobs:
           path: upstream/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7
+
+# Rebuild with the FileList Dart compile fixes enabled.
