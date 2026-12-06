@@ -1,0 +1,95 @@
+name: Build VyseTV 1.0.9 + FileList APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - filelist-1.0.9
+    paths:
+      - '.github/workflows/build-filelist-1.0.9.yml'
+      - 'scripts/integrate_filelist.py'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout integration scripts
+        uses: actions/checkout@v4
+
+      - name: Fetch VyseTV 1.0.9+12 source
+        env:
+          UPSTREAM_COMMIT: 872fee82e63263ff311f783996d93bd049cef73b
+        run: |
+          mkdir upstream
+          cd upstream
+          git init
+          git remote add origin https://gitlab.com/ayman707-ux/vysetv.git
+          git fetch --depth=1 origin "$UPSTREAM_COMMIT"
+          git checkout --detach FETCH_HEAD
+          test "$(sed -n 's/^version: *//p' pubspec.yaml | head -1)" = "1.0.9+12"
+
+      - name: Port FileList into 1.0.9 source
+        run: |
+          cp scripts/integrate_filelist.py upstream/integrate_filelist.py
+          cd upstream
+          python3 integrate_filelist.py
+          cp lib/data/server_config.example.dart lib/data/server_config.dart
+          grep -q "fileListEnabled" lib/data/app_settings.dart
+          grep -q "filelist://personal" lib/screens/player/sources_page.dart
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter 3.47.1
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.1'
+          channel: stable
+          cache: true
+
+      - name: Install Android SDK components
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK command-line tools were not found"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "cmake;3.22.1" "ndk;27.0.12077973"
+
+      - name: Resolve Flutter dependencies
+        working-directory: upstream
+        run: flutter pub get
+
+      - name: Build phone APK (ARM64)
+        working-directory: upstream
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Upload phone ARM64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vysetv-1.0.9-filelist-phone-arm64
+          path: upstream/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build TV APK (ARMv7)
+        working-directory: upstream
+        run: flutter build apk --release --target-platform android-arm
+
+      - name: Upload TV ARMv7 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vysetv-1.0.9-filelist-tv-armv7
+          path: upstream/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
