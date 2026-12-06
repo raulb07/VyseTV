@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/build-filelist-1.0.9.yml'
       - 'scripts/integrate_filelist.py'
+      - 'scripts/fix_filelist_build.py'
 
 permissions:
   contents: read
@@ -35,8 +36,10 @@ jobs:
       - name: Port FileList into 1.0.9 source
         run: |
           cp scripts/integrate_filelist.py upstream/integrate_filelist.py
+          cp scripts/fix_filelist_build.py upstream/fix_filelist_build.py
           cd upstream
           python3 integrate_filelist.py
+          python3 fix_filelist_build.py
           cp lib/data/server_config.example.dart lib/data/server_config.dart
           grep -q "fileListEnabled" lib/data/app_settings.dart
           grep -q "filelist://personal" lib/screens/player/sources_page.dart
