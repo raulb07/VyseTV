@@ -9,6 +9,8 @@ on:
       - '.github/workflows/build-filelist-1.0.9.yml'
       - 'scripts/integrate_filelist.py'
       - 'scripts/fix_filelist_build.py'
+      - 'lib/data/sources/filelist.dart'
+      - 'lib/screens/profile/filelist_settings.dart'
 
 permissions:
   contents: read
@@ -36,10 +38,10 @@ jobs:
       - name: Port FileList into 1.0.9 source
         run: |
           cp scripts/integrate_filelist.py upstream/integrate_filelist.py
-          cp scripts/fix_filelist_build.py upstream/fix_filelist_build.py
+          cp lib/data/sources/filelist.dart upstream/lib/data/sources/filelist.dart
+          cp lib/screens/profile/filelist_settings.dart upstream/lib/screens/profile/filelist_settings.dart
           cd upstream
           python3 integrate_filelist.py
-          python3 fix_filelist_build.py
           cp lib/data/server_config.example.dart lib/data/server_config.dart
           grep -q "fileListEnabled" lib/data/app_settings.dart
           grep -q "filelist://personal" lib/screens/player/sources_page.dart
@@ -68,12 +70,22 @@ jobs:
                   if "applicationId" in line or "namespace" in line:
                       print(line)
               raise SystemExit("Expected exactly one applicationId declaration")
+          # Give the copied app a distinct package ID so Android installs it beside the original.
+          # The display name is also changed on the launcher (and on Android TV).
+          labels = iter(["VyseTV raulb07", "VyseTV raulb07 TV"])
+          updated, label_count = re.subn(
+              r'(manifestPlaceholders\["appLabel"\]\s*=\s*)"[^"]+"',
+              lambda match: match.group(1) + '"' + next(labels) + '"',
+              updated,
+          )
           gradle_file.write_text(updated)
-          print(f"Set separate package ID in {gradle_file}")
+          print(f"Set separate package ID and launcher name in {gradle_file}")
           print("applicationId = ro.raulb07.vysetvfilelist")
+          print(f"Updated app labels: {label_count}")
           PY
           grep -q 'ro.raulb07.vysetvfilelist' android/app/build.gradle.kts android/app/build.gradle 2>/dev/null || true
           grep -R -q 'ro.raulb07.vysetvfilelist' android/app
+          grep -q 'VyseTV raulb07' "$gradle_file"
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -111,8 +123,8 @@ jobs:
       - name: Upload phone ARM64 APK
         uses: actions/upload-artifact@v4
         with:
-          name: vysetv-1.0.9-filelist-phone-arm64
-          path: upstream/build/app/outputs/flutter-apk/app-release.apk
+          name: VyseTV-ra ulb07-Phone-ARM64
+          path: upstream/build/app/outputs/flutter-apk/VyseTV raulb07 - Phone ARM64.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -123,8 +135,8 @@ jobs:
       - name: Upload TV ARMv7 APK
         uses: actions/upload-artifact@v4
         with:
-          name: vysetv-1.0.9-filelist-tv-armv7
-          path: upstream/build/app/outputs/flutter-apk/app-release.apk
+          name: VyseTV-raulb07-TV-ARMv7
+          path: upstream/build/app/outputs/flutter-apk/VyseTV raulb07 - TV ARMv7.apk
           if-no-files-found: error
           retention-days: 7
 
