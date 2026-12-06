@@ -60,8 +60,8 @@ jobs:
               raise SystemExit("Android app Gradle file not found")
 
           source = gradle_file.read_text()
-          pattern = re.compile(r'(\\bapplicationId\\s*(?:=\\s*)?["\'])([^"\']+)(["\'])')
-          updated, count = pattern.subn(r'\\g<1>ro.raulb07.vysetvfilelist\\g<3>', source, count=1)
+          pattern = re.compile(r'(\bapplicationId\s*(?:=\s*)?["\'])([^"\']+)(["\'])')
+          updated, count = pattern.subn(r'\g<1>ro.raulb07.vysetvfilelist\g<3>', source, count=1)
           if count != 1:
               print("Could not locate applicationId declaration. Matching Gradle lines:")
               for line in source.splitlines():
