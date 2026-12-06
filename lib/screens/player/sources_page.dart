@@ -303,7 +303,22 @@ class _SourcesPageState extends State<SourcesPage> {
           .replaceAll('ț', 't').replaceAll('Ț', 'T')
           .replaceAll('ţ', 't').replaceAll('Ţ', 'T');
 
-      final variants = <String>{title, asciiTitle(title)};
+      // FileList name search can be sensitive to punctuation in metadata titles.
+      // Search both the display title and common release-name spellings
+      // (e.g. "Spider-Man: Brand New Day" -> "Spider Man Brand New Day"
+      // and "Spider.Man.Brand.New.Day").
+      final plainTitle = asciiTitle(title)
+          .replaceAll(RegExp(r'[^A-Za-z0-9]+'), ' ')
+          .trim()
+          .replaceAll(RegExp(r'\\s+'), ' ');
+      final dottedTitle = plainTitle.split(' ').where((part) => part.isNotEmpty).join('.');
+      final variants = <String>{
+        title,
+        asciiTitle(title),
+        plainTitle,
+        dottedTitle,
+        if (t.year != null) '$plainTitle ${t.year}',
+      }..removeWhere((value) => value.trim().isEmpty);
       if (t.type == 'series' && _ep != null) {
         final season = _ep!.season;
         final episode = _ep!.number;
@@ -318,7 +333,7 @@ class _SourcesPageState extends State<SourcesPage> {
         }
       }
 
-      for (final variant in variants.take(5)) {
+      for (final variant in variants.take(6)) {
         try {
           // Search by release name without season/episode API filters. FileList's
           // name search can otherwise exclude valid releases when metadata episode
