@@ -364,4 +364,34 @@ for relative in ("lib/screens/profile/profile_page.dart", "lib/screens/profile/f
             source = source.replace(f"const {widget}(", f"{widget}(")
         target.write_text(source)
 
+
+# The 1.0.9 theme exposes these palette entries as runtime getters, while the
+# maintained sources page uses them in const widget trees. Use the matching
+# literal colors so those expressions remain compile-time constants.
+p = root / "lib/screens/player/sources_page.dart"
+s = p.read_text()
+palette = {
+    "VyseColors.bg": "Color(0xFF07080F)",
+    "VyseColors.surface": "Color(0xFF0E1020)",
+    "VyseColors.surfaceHi": "Color(0xFF171A2E)",
+    "VyseColors.stroke": "Color(0x14FFFFFF)",
+    "VyseColors.text": "Color(0xFFF4F5FB)",
+    "VyseColors.textDim": "Color(0xFFA3A8C3)",
+    "VyseColors.textFaint": "Color(0xFF61668A)",
+    "VyseColors.accent": "Color(0xFFFFA53A)",
+    "VyseColors.accentHot": "Color(0xFFFF6A00)",
+    "VyseColors.violet": "Color(0xFF7A5CFF)",
+    "VyseColors.star": "Color(0xFFFFC23A)",
+}
+for old, new in palette.items():
+    s = s.replace(old, new)
+p.write_text(s)
+
+# The pinned 1.0.9 player API predates the optional "again" argument.
+p = root / "lib/screens/player/player_page.dart"
+s = p.read_text()
+s = s.replace(", again: again ? LastSource.of(media) : null", "")
+s = s.replace("      again: again ? LastSource.of(a.media) : null,\\n", "")
+p.write_text(s)
+
 print("FileList integration applied: Your addons card, Configure screen, all sources, and episode-aware search.")
