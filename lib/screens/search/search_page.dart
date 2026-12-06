@@ -240,13 +240,13 @@ class _LinkCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(magnet ? 'MAGNET LINK' : 'LINK', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: VyseColors.accent)),
+        Text(magnet ? 'MAGNET LINK' : 'LINK', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: VyseColors.accent)),
         const SizedBox(height: 6),
         Text(link.what, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w800)),
         const SizedBox(height: 5),
         Text(
           magnet ? '${link.how}. You pick the file to play.' : '${link.how}. Plays in the player as it is.',
-          style: const TextStyle(fontSize: 13, height: 1.4, color: VyseColors.textDim),
+          style: TextStyle(fontSize: 13, height: 1.4, color: VyseColors.textDim),
         ),
       ],
     );
@@ -391,7 +391,7 @@ class _SearchBarState extends State<_SearchBar> {
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               child: widget.busy
-                  ? const SizedBox.square(
+                  ? SizedBox.square(
                       key: ValueKey('busy'),
                       dimension: 20,
                       child: Padding(
@@ -609,7 +609,7 @@ class _ChipSection extends StatelessWidget {
         Row(children: [
           Icon(icon, size: 15, color: VyseColors.textFaint),
           const SizedBox(width: 6),
-          Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
+          Text(title, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: VyseColors.textDim)),
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: children),
@@ -639,7 +639,7 @@ class _SuggestionChip extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(label,
                   style: TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : const Color(0xFFC3C7D4))),
+                      fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : Color(0xFFC3C7D4))),
               if (onRemove != null) ...[
                 const SizedBox(width: 4),
                 Pressable(
@@ -893,7 +893,7 @@ class _TopResult extends StatelessWidget {
                   alignment: const Alignment(.5, -.3),
                   memCacheWidth: NetImage.decodeWidthFor(context, coverWidth(c, 16 / 9), most: 3840),
                   fadeInDuration: const Duration(milliseconds: 400),
-                  placeholder: (_, _) => const ColoredBox(color: VyseColors.surface),
+                  placeholder: (_, _) => ColoredBox(color: VyseColors.surface),
                 ),
               ),
             ),
@@ -939,10 +939,10 @@ class _TopResult extends StatelessWidget {
                         style: TextStyle(fontSize: phone ? 22 : 30, fontWeight: FontWeight.w800, letterSpacing: -.8, height: 1.08)),
                     const SizedBox(height: 8),
                     Row(children: [
-                      const Icon(Icons.star_rounded, size: 15, color: VyseColors.star),
+                      Icon(Icons.star_rounded, size: 15, color: VyseColors.star),
                       const SizedBox(width: 3),
                       Text(media.rating.toStringAsFixed(1),
-                          style: const TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13)),
+                          style: TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13)),
                       const SizedBox(width: 10),
                       Text([media.year ?? '', media.kind].where((s) => s.isNotEmpty).join('  ·  '),
                           style: const TextStyle(color: Color(0xFFC3C7D4), fontSize: 13)),
@@ -1045,12 +1045,12 @@ class _TitledPoster extends StatelessWidget {
             maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         const SizedBox(height: 1),
         Row(children: [
-          Text(media.year ?? '—', style: const TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+          Text(media.year ?? '—', style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
           const Spacer(),
           if (media.rating > 0) ...[
-            const Icon(Icons.star_rounded, size: 11, color: VyseColors.star),
+            Icon(Icons.star_rounded, size: 11, color: VyseColors.star),
             const SizedBox(width: 2),
-            Text(media.rating.toStringAsFixed(1), style: const TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+            Text(media.rating.toStringAsFixed(1), style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
           ],
         ]),
       ]);
@@ -1083,7 +1083,7 @@ class _PersonTile extends StatelessWidget {
               ),
               clipBehavior: Clip.antiAlias,
               child: person.photo == null
-                  ? const Icon(Icons.person_rounded, color: VyseColors.textFaint, size: 36)
+                  ? Icon(Icons.person_rounded, color: VyseColors.textFaint, size: 36)
                   : Hero(
                       tag: _tag,
                       child: CachedNetworkImage(
@@ -1100,14 +1100,14 @@ class _PersonTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : const Color(0xFFDADCE6))),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : Color(0xFFDADCE6))),
           const SizedBox(height: 2),
           Text(
             person.knownFor.isNotEmpty ? person.knownFor.first : person.department,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 10.5, color: VyseColors.textFaint),
+            style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint),
           ),
         ]),
       );
@@ -1167,7 +1167,7 @@ class _Empty extends StatelessWidget {
               const SizedBox(height: 16),
               Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              Text(body, textAlign: TextAlign.center, style: const TextStyle(color: VyseColors.textDim, fontSize: 13)),
+              Text(body, textAlign: TextAlign.center, style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
               if (action != null) ...[
                 const SizedBox(height: 16),
                 TextButton(onPressed: action!.$2, child: Text(action!.$1)),
