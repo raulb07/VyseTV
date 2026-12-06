@@ -184,7 +184,7 @@ if "List<Widget> _orderedAddonRows" not in s:
 
 old = "for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),"
 if old in s:
-    s = s.replace(old, "..._orderedAddonRows(list),", 1)
+    s = s.replace(old, "const SizedBox.shrink(),", 1)
 elif "..._orderedAddonRows(list)," not in s:
     raise SystemExit("Could not locate installed addon rows")
 p.write_text(s)
