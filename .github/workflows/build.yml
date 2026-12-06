@@ -451,11 +451,14 @@ jobs:
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
-          if [ -z "$SERVER_CONFIG" ]; then
-            echo "::error::No SERVER_CONFIG secret: this build would have no accounts and no updater."
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
+          elif [ -f lib/data/server_config.dart ]; then
+            echo "Using the checked-in server settings recovered from the original ARMv7 APK."
+          else
+            echo "::error::No SERVER_CONFIG secret or checked-in server_config.dart."
             exit 1
           fi
-          printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
       - run: flutter pub get
       - run: flutter build apk --release --target-platform android-arm
