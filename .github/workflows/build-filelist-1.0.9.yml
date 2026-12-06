@@ -1,4 +1,4 @@
-name: Build VyseTV 1.0.9 + FileList APKs
+name: Build VyseTV raulb07 1.0.9 + FileList APKs
 
 on:
   workflow_dispatch:
@@ -72,16 +72,29 @@ jobs:
               raise SystemExit("Expected exactly one applicationId declaration")
           # Give the copied app a distinct package ID so Android installs it beside the original.
           # The display name is also changed on the launcher (and on Android TV).
-          labels = iter(["VyseTV raulb07", "VyseTV raulb07 TV"])
           updated, label_count = re.subn(
               r'(manifestPlaceholders\["appLabel"\]\s*=\s*)"[^"]+"',
-              lambda match: match.group(1) + '"' + next(labels) + '"',
+              r'\g<1>"VyseTV raulb07"',
               updated,
           )
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if label_count == 0 and manifest.exists():
+              manifest_text = manifest.read_text()
+              manifest_text, manifest_count = re.subn(
+                  r'android:label="[^"]+"',
+                  'android:label="VyseTV raulb07"',
+                  manifest_text,
+                  count=1,
+              )
+              if manifest_count:
+                  manifest.write_text(manifest_text)
+                  label_count = manifest_count
           gradle_file.write_text(updated)
           print(f"Set separate package ID and launcher name in {gradle_file}")
           print("applicationId = ro.raulb07.vysetvfilelist")
           print(f"Updated app labels: {label_count}")
+          if label_count == 0:
+              raise SystemExit("Could not set the VyseTV raulb07 launcher label")
           PY
           grep -q 'ro.raulb07.vysetvfilelist' android/app/build.gradle.kts android/app/build.gradle 2>/dev/null || true
           grep -R -q 'ro.raulb07.vysetvfilelist' android/app
