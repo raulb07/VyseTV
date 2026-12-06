@@ -355,4 +355,13 @@ if skip not in s:
 for widget in ("Icon", "Text", "Divider"):
     s = s.replace(f"const {widget}(", f"{widget}(")
 p.write_text(s)
+# Final cleanup after injecting the FileList row: its runtime theme colors cannot be const.
+for relative in ("lib/screens/profile/profile_page.dart", "lib/screens/profile/filelist_settings.dart", "lib/screens/player/sources_page.dart"):
+    target = root / relative
+    if target.is_file():
+        source = target.read_text()
+        for widget in ("Icon", "Text", "Divider"):
+            source = source.replace(f"const {widget}(", f"{widget}(")
+        target.write_text(source)
+
 print("FileList integration applied: Your addons card, Configure screen, all sources, and episode-aware search.")
