@@ -13,4 +13,4 @@ new="Text('Catalog personal de torrenturi. Căutarea se face automat pentru film
 if old not in s: raise SystemExit("const Text expression to fix not found")
 s=s.replace(old,new,1)
 p.write_text(s)
-print("Dart compile fixes applied")
+print("FileList Dart compile fixes applied.")
