@@ -1,4 +1,4 @@
-// FileList official API integration. Credentials are stored only in secure storage.
+// FileList official API integration. Credentials stay in Android/iOS secure storage.
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -13,15 +13,40 @@ class FileListRelease {
     required this.size,
     required this.seeders,
     required this.published,
+    this.description = '',
+    this.freeleech = false,
+    this.doubleup = false,
+    this.internal = false,
+    this.moderated = false,
   });
 
   final String title;
   final String downloadUrl;
   final String? imdbId;
   final String category;
+  final String description;
   final String size;
   final String seeders;
   final String published;
+  final bool freeleech;
+  final bool doubleup;
+  final bool internal;
+  final bool moderated;
+
+  String get quality {
+    final text = title.toUpperCase();
+    for (final q in ['2160P', '4K', '1080P', '720P', '576P', '480P']) {
+      if (text.contains(q)) return q == '2160P' ? '4K' : q;
+    }
+    if (text.contains('BLURAY') || text.contains('BLU-RAY')) return 'BluRay';
+    if (text.contains('WEB-DL')) return 'WEB-DL';
+    if (text.contains('WEBRIP')) return 'WEBRip';
+    return '';
+  }
+
+  bool get isRoSubbed =>
+      RegExp(r'(RO[ ._-]*SUB(?:BED)?|RO[ ._-]*SUBTITL(?:AT|ED))', caseSensitive: false)
+          .hasMatch(title);
 }
 
 class FileList {
@@ -46,10 +71,11 @@ class FileList {
   }
 
   static Future<String?> username() => _storage.read(key: _usernameKey);
+
   static Future<String?> passkey() async {
     final saved = await _storage.read(key: _passkeyKey);
     if (saved != null && saved.isNotEmpty) return saved;
-    // Migrate the passkey already saved in the previous RSS configuration without exposing it.
+    // Migrate an existing local RSS passkey without displaying or logging it.
     final legacy = await _storage.read(key: _legacyRssKey);
     final uri = legacy == null ? null : Uri.tryParse(legacy);
     final migrated = uri?.queryParameters['passkey'];
@@ -70,13 +96,13 @@ class FileList {
     final user = await username();
     final key = await passkey();
     if (user == null || user.isEmpty || key == null || key.isEmpty) {
-      throw const FormatException('Configurează username-ul și passkey-ul FileList în Profil → FileList.');
+      throw const FormatException('Configurează username-ul și passkey-ul FileList în Profil → Addons → Your addons → Configure.');
     }
     final token = base64Encode(utf8.encode('$user:$key'));
     return {
       'Authorization': 'Basic $token',
       'Accept': 'application/json',
-      'User-Agent': 'VyseTV/1.0',
+      'User-Agent': 'VyseTV raulb07',
     };
   }
 
@@ -87,10 +113,10 @@ class FileList {
     ).timeout(const Duration(seconds: 20));
 
     if (response.statusCode == 401 || response.statusCode == 403) {
-      throw Exception('Autentificare FileList nereușită. Verifică username-ul și passkey-ul.');
+      throw Exception('Autentificare FileList nereușită. Verifică username-ul și passkey-ul API.');
     }
     if (response.statusCode == 429) {
-      throw Exception('Ai atins limita FileList de cereri pe oră. Încearcă mai târziu.');
+      throw Exception('Ai atins limita de cereri FileList pe oră. Încearcă mai târziu.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception('FileList a răspuns cu HTTP ${response.statusCode}.');
@@ -100,6 +126,7 @@ class FileList {
     if (decoded is! List) {
       throw const FormatException('Răspuns API FileList neașteptat.');
     }
+
     return [
       for (final raw in decoded)
         if (raw is Map<String, dynamic> &&
@@ -109,20 +136,26 @@ class FileList {
             title: raw['name'].toString(),
             downloadUrl: raw['download_link'].toString(),
             imdbId: _cleanImdb(raw['imdb']?.toString()),
-            category: raw['small_description']?.toString() ?? raw['category']?.toString() ?? '',
+            category: raw['category']?.toString() ?? '',
+            description: raw['small_description']?.toString() ?? '',
             size: _formatSize(raw['size']),
             seeders: (raw['seeders'] ?? raw['seeders_count'] ?? raw['seed'] ?? '').toString(),
-            published: raw['added']?.toString() ?? '',
+            published: raw['upload_date']?.toString() ?? raw['added']?.toString() ?? '',
+            freeleech: _flag(raw['freeleech']),
+            doubleup: _flag(raw['doubleup']),
+            internal: _flag(raw['internal']),
+            moderated: _flag(raw['moderated']),
           ),
     ];
   }
 
-  /// Search the full FileList index by IMDb ID or release name.
   static Future<List<FileListRelease>> search({
     required String title,
     String? imdbId,
     int? year,
     String? category,
+    int? season,
+    int? episode,
   }) async {
     final imdb = _cleanImdb(imdbId);
     final query = imdb ?? title.trim();
@@ -133,10 +166,11 @@ class FileList {
       'query': query,
       if (category != null && category.isNotEmpty) 'category': category,
       if (imdb != null && title.trim().isNotEmpty) 'name': title.trim(),
+      if (season != null) 'season': '$season',
+      if (episode != null) 'episode': '$episode',
     });
   }
 
-  /// Browse the newest torrents. FileList currently caps this endpoint at 100 per request.
   static Future<List<FileListRelease>> latest({
     int limit = 100,
     String? category,
@@ -148,6 +182,9 @@ class FileList {
       if (category != null && category.isNotEmpty) 'category': category,
     });
   }
+
+  static bool _flag(dynamic value) =>
+      value == true || value?.toString() == '1' || value?.toString().toLowerCase() == 'true';
 
   static String? _cleanImdb(String? value) {
     if (value == null) return null;
