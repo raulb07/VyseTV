@@ -1,3 +1,4 @@
+// Android TV keyboard fix build trigger; no runtime behavior change.
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
