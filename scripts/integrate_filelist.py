@@ -349,5 +349,5 @@ if skip not in s:
         raise SystemExit("Could not locate addon stream request loop")
     s = s.replace(anchor, anchor + skip + " // already populated from the personal FileList API\n", 1)
 
-p.write_text(s)
+# The FileList row is injected after the initial const cleanup above. Remove const\n# from widgets whose styles read runtime VyseColors values, otherwise Dart cannot\n# evaluate them as compile-time constants. This runs after all UI injection.\nfor widget in ("Icon", "Text", "Divider"):\n    s = s.replace(f"const {widget}(", f"{widget}(")\np.write_text(s)
 print("FileList integration applied: Your addons card, Configure screen, all sources, and episode-aware search.")
