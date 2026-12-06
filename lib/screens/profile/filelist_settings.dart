@@ -11,6 +11,30 @@ class FileListSettingsTab extends StatefulWidget {
   State<FileListSettingsTab> createState() => _FileListSettingsTabState();
 }
 
+class _ResultTag extends StatelessWidget {
+  const _ResultTag({required this.label, this.highlighted = false});
+  final String label;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+    decoration: BoxDecoration(
+      color: highlighted ? VyseColors.accent.withValues(alpha: .13) : Colors.white.withValues(alpha: .055),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: highlighted ? VyseColors.accent.withValues(alpha: .28) : VyseColors.stroke),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 10.5,
+        fontWeight: highlighted ? FontWeight.w700 : FontWeight.w500,
+        color: highlighted ? VyseColors.accent : VyseColors.textDim,
+      ),
+    ),
+  );
+}
+
 class _FileListSettingsTabState extends State<FileListSettingsTab> {
   final _username = TextEditingController();
   final _passkey = TextEditingController();
@@ -25,22 +49,38 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
   String? _category;
   List<FileListRelease> _items = const [];
 
+  // All 27 FileList API categories, plus the RO Subbed virtual filter.
+  // RO Subbed is not a separate API category; it filters release names locally.
   static const _categories = <String, String>{
     'Toate categoriile': '',
     'Filme SD': '1',
     'Filme DVD': '2',
     'Filme DVD-RO': '3',
     'Filme HD': '4',
+    'FLAC': '5',
     'Filme 4K': '6',
-    'Filme HD-RO': '19',
-    'Filme Blu-Ray': '20',
-    'Filme 4K Blu-Ray': '26',
-    'Seriale HD': '21',
-    'Seriale SD': '23',
-    'Seriale 4K': '27',
+    'XXX': '7',
+    'Programe': '8',
+    'Jocuri PC': '9',
+    'Jocuri Console': '10',
+    'Audio': '11',
+    'Videoclip': '12',
+    'Sport': '13',
+    'TV': '14',
     'Desene': '15',
     'Docs': '16',
+    'Linux': '17',
+    'Diverse': '18',
+    'Filme HD-RO': '19',
+    'Filme Blu-Ray': '20',
+    'Seriale HD': '21',
+    'Mobile': '22',
+    'Seriale SD': '23',
     'Anime': '24',
+    'Filme 3D': '25',
+    'Filme 4K Blu-Ray': '26',
+    'Seriale 4K': '27',
+    'RO Subbed': 'ro_subbed',
   };
 
   @override
@@ -97,13 +137,20 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
       await FileList.saveCredentials(username: _username.text, passkey: _passkey.text);
       final category = _category;
       final query = _query.text.trim();
-      final results = search && query.isNotEmpty
-          ? await FileList.search(title: query, category: category)
-          : await FileList.latest(limit: 100, category: category);
+      final roSubbedOnly = category == 'ro_subbed';
+      final apiCategory = roSubbedOnly ? null : category;
+      final fetched = search && query.isNotEmpty
+          ? await FileList.search(title: query, category: apiCategory)
+          : await FileList.latest(limit: 100, category: apiCategory);
+      final results = roSubbedOnly
+          ? fetched.where((item) => item.isRoSubbed).toList()
+          : fetched;
       if (mounted) {
         setState(() {
           _items = results;
-          _message = results.isEmpty ? 'Nu au fost găsite rezultate.' : '${results.length} rezultate afișate.';
+          _message = results.isEmpty
+              ? 'Nu au fost găsite rezultate.'
+              : '${results.length} rezultate afișate.';
         });
       }
     } catch (e) {
@@ -285,13 +332,28 @@ class _FileListSettingsTabState extends State<FileListSettingsTab> {
                           children: [
                             Text(_items[i].title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 4),
-                            Text(
-                              [
-                                if (_items[i].category.isNotEmpty) _items[i].category,
-                                if (_items[i].size.isNotEmpty) _items[i].size,
-                                if (_items[i].published.isNotEmpty) _items[i].published,
-                              ].join(' · '),
-                              style: const TextStyle(fontSize: 12, color: VyseColors.textDim),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 5,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (_items[i].quality.isNotEmpty)
+                                  _ResultTag(label: _items[i].quality, highlighted: true),
+                                if (_items[i].category.isNotEmpty)
+                                  _ResultTag(label: _items[i].category),
+                                if (_items[i].description.isNotEmpty)
+                                  _ResultTag(label: _items[i].description),
+                                if (_items[i].size.isNotEmpty)
+                                  _ResultTag(label: _items[i].size),
+                                if (_items[i].seeders.isNotEmpty)
+                                  _ResultTag(label: '↑ ${_items[i].seeders} seeders', highlighted: true),
+                                if (_items[i].freeleech)
+                                  const _ResultTag(label: 'FREELEECH', highlighted: true),
+                                if (_items[i].doubleup)
+                                  const _ResultTag(label: '2X'),
+                                if (_items[i].published.isNotEmpty)
+                                  _ResultTag(label: _items[i].published),
+                              ],
                             ),
                           ],
                         ),
