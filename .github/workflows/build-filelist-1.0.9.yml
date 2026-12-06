@@ -85,7 +85,7 @@ jobs:
           PY
           grep -q 'ro.raulb07.vysetvfilelist' android/app/build.gradle.kts android/app/build.gradle 2>/dev/null || true
           grep -R -q 'ro.raulb07.vysetvfilelist' android/app
-          grep -q 'VyseTV raulb07' "$gradle_file"
+          grep -R -q 'VyseTV raulb07' android/app
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -118,19 +118,23 @@ jobs:
 
       - name: Build phone APK (ARM64)
         working-directory: upstream
-        run: flutter build apk --release --target-platform android-arm64
+        run: |
+          flutter build apk --release --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/VyseTV raulb07 - Phone ARM64.apk"
 
       - name: Upload phone ARM64 APK
         uses: actions/upload-artifact@v4
         with:
-          name: VyseTV-ra ulb07-Phone-ARM64
+          name: VyseTV-raulb07-Phone-ARM64
           path: upstream/build/app/outputs/flutter-apk/VyseTV raulb07 - Phone ARM64.apk
           if-no-files-found: error
           retention-days: 7
 
       - name: Build TV APK (ARMv7)
         working-directory: upstream
-        run: flutter build apk --release --target-platform android-arm
+        run: |
+          flutter build apk --release --target-platform android-arm
+          cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/VyseTV raulb07 - TV ARMv7.apk"
 
       - name: Upload TV ARMv7 APK
         uses: actions/upload-artifact@v4
