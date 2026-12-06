@@ -31,7 +31,7 @@ on:
         default: linux
         options: [all, linux, linux-x64, linux-arm64, macos, ios, android, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
   push:
-    branches: [main]
+    branches: [main, fix/1.0.9-android-tv-search-keyboard]
 
 env:
   FLUTTER_VERSION: 3.47.1
@@ -420,7 +420,7 @@ jobs:
           printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
           grep -q updateListAddresses lib/data/server_config.dart
       - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi
+      - run: flutter build apk --flavor tv --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
           name: vysetv-android
