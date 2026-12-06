@@ -71,7 +71,7 @@ class _FileListSettingsSectionState extends State<FileListSettingsSection>{
     if(mounted)setState(()=>_loading=false);
   }
   Future<void> _save({bool test=false}) async {
-    if(_busy)return;setState(()=>{_busy=true,_message=null,_error=false});
+    if(_busy)return;setState(() { _busy=true; _message=null; _error=false; });
     try{await FileList.saveCredentials(username:_user.text,passkey:_key.text);
       _message=test?'Conexiune reușită: @@{(await FileList.latest(limit:3)).length} rezultate recente.':'Datele API au fost salvate securizat pe dispozitiv.';}
     catch(e){_message=e.toString().replaceFirst('Exception: ','').replaceFirst('FormatException: ','');_error=true;}
