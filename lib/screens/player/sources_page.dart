@@ -163,7 +163,10 @@ class _SourcesPageState extends State<SourcesPage> {
   );
 
   // (growable: the addon whose details carry streams of their own joins it)
-  late final List<Addon> _addons = [...Addons.streamAddons];
+  late final List<Addon> _addons = [
+    ...Addons.streamAddons,
+    if (AppSettings.fileListEnabled.value) _fileListAddon,
+  ];
   late final _results = {for (final a in _addons) a.manifestUrl: _Result()};
   AddonTarget? _target;
   late final Future<_Info> _info = _loadInfo();
@@ -263,26 +266,35 @@ class _SourcesPageState extends State<SourcesPage> {
     final from = t.inlineFrom;
     final inline = from == null ? const <AddonStream>[] : [for (final s in t.inline) ?AddonStream.parse(from, s)];
 
-    // Search FileList by both IMDb and title. Either index can be incomplete,
-    // so merge both result sets instead of stopping after the first partial match.
-    // FileList credentials and requests stay on-device and go only to filelist.io.
-    List<FileListRelease> fileListReleases = const [];
-    if (AppSettings.fileListEnabled.value && widget.anime == null && (t.type == 'movie' || t.type == 'series')) {
+    // FileList stays visible even when the search returns no matches.
+    // Surface API/authentication errors instead of silently hiding the source.
+    if (AppSettings.fileListEnabled.value && widget.anime == null &&
+        (t.type == 'movie' || t.type == 'series')) {
+      final result = _results[_fileListAddon.manifestUrl]!;
+      result
+        ..loading = true
+        ..error = null
+        ..streams = const [];
+      if (mounted) setState(() {});
+
       final title = (t.title?.trim().isNotEmpty ?? false) ? t.title!.trim() : _m.title.trim();
       final byImdb = <FileListRelease>[];
       final byTitle = <FileListRelease>[];
+      String? fileListError;
+
       if (t.imdb != null) {
         try {
-          byImdb.addAll(await FileList.search(title: title, imdbId: t.imdb, year: t.year));
-        } catch (_) {
-          // Continue with title variants if the IMDb endpoint rejects this query.
+          byImdb.addAll(await FileList.search(
+            title: title, imdbId: t.imdb, year: t.year,
+            season: t.type == 'series' ? _ep?.season : null,
+            episode: t.type == 'series' ? _ep?.number : null,
+          ));
+        } catch (e) {
+          fileListError = e.toString();
         }
       }
 
-      // Tracker release names often omit Romanian diacritics (e.g. "Fierbinti"
-      // instead of "Fierbinți"). Search both the metadata title and its ASCII form,
-      // including common punctuation/ampersand variants.
-      String withoutRomanianDiacritics(String value) => value
+      String asciiTitle(String value) => value
           .replaceAll('ă', 'a').replaceAll('Ă', 'A')
           .replaceAll('â', 'a').replaceAll('Â', 'A')
           .replaceAll('î', 'i').replaceAll('Î', 'I')
@@ -290,77 +302,58 @@ class _SourcesPageState extends State<SourcesPage> {
           .replaceAll('ş', 's').replaceAll('Ş', 'S')
           .replaceAll('ț', 't').replaceAll('Ț', 'T')
           .replaceAll('ţ', 't').replaceAll('Ţ', 'T');
-      final searchTitles = <String>{title, withoutRomanianDiacritics(title)};
 
-      // FileList releases for TV shows are usually named after the episode,
-      // not just the series. Search the episode title and common SxxExx /
-      // 1x01 release forms as well as the series title.
+      final variants = <String>{title, asciiTitle(title)};
       if (t.type == 'series' && _ep != null) {
         final season = _ep!.season;
         final episode = _ep!.number;
-        final season2 = season.toString().padLeft(2, '0');
-        final episode2 = episode.toString().padLeft(2, '0');
+        final s2 = season.toString().padLeft(2, '0');
+        final e2 = episode.toString().padLeft(2, '0');
+        variants.add('$title S${s2}E${e2}');
+        variants.add('$title ${season}x${e2}');
         final episodeName = _ep!.name?.trim() ?? '';
         if (episodeName.isNotEmpty) {
-          searchTitles.add(episodeName);
-          searchTitles.add(withoutRomanianDiacritics(episodeName));
-          searchTitles.add('$title $episodeName');
+          variants.add(episodeName);
+          variants.add(asciiTitle(episodeName));
         }
-        searchTitles.add('$title S${season2}E${episode2}');
-        searchTitles.add('$title ${season}x${episode2}');
-        searchTitles.add('$title ${season} ${episode2}');
       }
 
-      // Tracker titles vary in punctuation and spacing (e.g. Spider-Man vs
-      // Spider Man). Query both readable and compact normalized forms so a
-      // release is not missed just because TMDB and FileList format a title
-      // differently.
-      String normalizedWords(String value) => value
-          .toLowerCase()
-          .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
-      final titleVariants = <String>{
-        for (final value in searchTitles) ...[
-          value,
-          value.replaceAll('&', 'and'),
-          value.replaceAll('&', ' '),
-          value.replaceAll(RegExp(r'\s+'), ' ').trim(),
-          normalizedWords(value),
-          normalizedWords(value).replaceAll(' ', ''),
-        ],
-      }.where((value) => value.isNotEmpty).toList();
-      for (final variant in titleVariants) {
+      for (final variant in variants.take(5)) {
         try {
-          byTitle.addAll(await FileList.search(title: variant, year: t.year));
-        } catch (_) {
-          // A FileList API problem must not block results from other addons.
+          byTitle.addAll(await FileList.search(
+            title: variant,
+            year: t.year,
+            season: t.type == 'series' ? _ep?.season : null,
+            episode: t.type == 'series' ? _ep?.number : null,
+          ));
+        } catch (e) {
+          fileListError ??= e.toString();
         }
       }
 
       final seenFileList = <String>{};
-      fileListReleases = [
+      final releases = [
         for (final release in [...byImdb, ...byTitle])
-          if (seenFileList.add(release.downloadUrl))
-            release,
+          if (seenFileList.add(release.downloadUrl)) release,
       ];
-    }
-    if (fileListReleases.isNotEmpty && !_addons.any((a) => a.manifestUrl == _fileListAddon.manifestUrl)) {
-      _addons.add(_fileListAddon);
-      _results[_fileListAddon.manifestUrl] = _Result()
+      result
         ..loading = false
-        ..covered = true
         ..streams = [
-          for (final release in fileListReleases)
+          for (final release in releases)
             AddonStream(
               addon: _fileListAddon,
               url: release.downloadUrl,
               text: [release.title, release.category].where((part) => part.trim().isNotEmpty).join(' · '),
               name: release.title,
-              description: [if (release.seeders.isNotEmpty) '👤 ${release.seeders}', if (release.size.isNotEmpty) '💾 ${release.size}'].join(' · '),
+              description: [
+                if (release.seeders.isNotEmpty) '👤 ${release.seeders}',
+                if (release.size.isNotEmpty) '💾 ${release.size}',
+              ].join(' · '),
               filename: release.title,
             ),
-        ];
+        ]
+        ..error = releases.isEmpty ? fileListError : null;
+      if (mounted) setState(() {});
     }
     setState(() {
       _target = t;
