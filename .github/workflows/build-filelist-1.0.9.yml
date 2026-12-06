@@ -48,7 +48,7 @@ jobs:
           echo "Checking FileList settings registration"
           grep -n "fileListEnabled" lib/data/app_settings.dart
           echo "Checking FileList source registration"
-          grep -n "FileList.search" lib/screens/player/sources_page.dart
+          grep -n "sources/filelist.dart" lib/screens/player/sources_page.dart
 
       - name: Give FileList build a separate Android package ID
         working-directory: upstream
