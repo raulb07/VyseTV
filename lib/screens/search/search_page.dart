@@ -11,6 +11,7 @@ import '../../core/lean.dart';
 import '../../dpad/dpad_root.dart' show backBindings;
 import '../../dpad/dpad_traversal.dart';
 import '../../dpad/input_mode_tracker.dart';
+import '../../dpad/tv_text_input.dart';
 import '../../data/catalog/meta_addons.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../data/sources/addons.dart';
@@ -336,16 +337,23 @@ class _SearchBarState extends State<_SearchBar> {
   @override
   void initState() {
     super.initState();
+    _focused = widget.focus.hasFocus;
     widget.focus.addListener(_onFocus);
+    TvTextInput.focused(_focused);
   }
 
   @override
   void dispose() {
     widget.focus.removeListener(_onFocus);
+    TvTextInput.focused(false);
     super.dispose();
   }
 
-  void _onFocus() => setState(() => _focused = widget.focus.hasFocus);
+  void _onFocus() {
+    final focused = widget.focus.hasFocus;
+    if (_focused != focused) setState(() => _focused = focused);
+    TvTextInput.focused(focused);
+  }
 
   @override
   Widget build(BuildContext context) {
