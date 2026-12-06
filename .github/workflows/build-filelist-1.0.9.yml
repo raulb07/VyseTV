@@ -1,5 +1,5 @@
 name: Build VyseTV raulb07 1.0.9 + FileList APKs
-# Re-run after fixing ordered palette substitutions and FileList title search filtering.
+# Re-run after broadening FileList title variants for punctuation-sensitive movie searches.
 
 on:
   workflow_dispatch:
