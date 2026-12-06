@@ -320,11 +320,13 @@ class _SourcesPageState extends State<SourcesPage> {
 
       for (final variant in variants.take(5)) {
         try {
+          // Search by release name without season/episode API filters. FileList's
+          // name search can otherwise exclude valid releases when metadata episode
+          // numbering differs from the release naming. SxxEyy variants below do the
+          // narrowing without relying on the API-side filters.
           byTitle.addAll(await FileList.search(
             title: variant,
             year: t.year,
-            season: t.type == 'series' ? _ep?.season : null,
-            episode: t.type == 'series' ? _ep?.number : null,
           ));
         } catch (e) {
           fileListError ??= e.toString();
