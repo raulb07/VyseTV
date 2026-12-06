@@ -319,6 +319,8 @@ block = r'''
         ];
     }
 '''
+block = block.replace(r"\${", "${")
+
 if "List<FileListRelease> fileListReleases" not in s:
     marker = "    final from = t.inlineFrom;\n    final inline = from == null ? const <AddonStream>[] : [for (final s in t.inline) ?AddonStream.parse(from, s)];\n"
     if marker not in s:
