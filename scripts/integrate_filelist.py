@@ -193,16 +193,6 @@ if count != 1:
         if "list.indexed" in line or "_AddonRow(addon: a" in line:
             print(f"{i + 1}: {line}")
     raise SystemExit("Could not replace Your addons row expression")
-    print("DIAGNOSTIC: addon-row candidates in pristine upstream profile_page.dart")
-    lines = s.splitlines()
-    for i, line in enumerate(lines):
-        if any(token in line for token in ("_AddonRow(", "list.indexed", "_AddonsTabState", "ListView(")):
-            lo, hi = max(0, i - 3), min(len(lines), i + 5)
-            print(f"--- lines {lo + 1}-{hi} ---")
-            for j in range(lo, hi):
-                print(f"{j + 1}: {lines[j]}")
-    raise SystemExit("Could not locate installed addon rows; see diagnostics above")
-s = s.replace(old, "_orderedAddonRows(list),", 1)
 p.write_text(s)
 
 # Inject FileList results into the native sources page. Search IMDb first, then a small
