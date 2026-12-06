@@ -161,4 +161,4 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-# Rebuild with the FileList Dart compile fixes enabled.
+# Build Phone ARM64 first; FileList source integration is now written after injection.
