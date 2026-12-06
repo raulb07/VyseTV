@@ -184,7 +184,15 @@ if "List<Widget> _orderedAddonRows" not in s:
 
 old = "for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),"
 if old not in s:
-    raise SystemExit("Could not locate installed addon rows")
+    print("DIAGNOSTIC: addon-row candidates in pristine upstream profile_page.dart")
+    lines = s.splitlines()
+    for i, line in enumerate(lines):
+        if any(token in line for token in ("_AddonRow(", "list.indexed", "_AddonsTabState", "ListView(")):
+            lo, hi = max(0, i - 3), min(len(lines), i + 5)
+            print(f"--- lines {lo + 1}-{hi} ---")
+            for j in range(lo, hi):
+                print(f"{j + 1}: {lines[j]}")
+    raise SystemExit("Could not locate installed addon rows; see diagnostics above")
 s = s.replace(old, "_orderedAddonRows(list),", 1)
 p.write_text(s)
 
