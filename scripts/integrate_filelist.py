@@ -11,6 +11,16 @@ for required in (
     if not required.is_file():
         raise SystemExit(f"Missing maintained FileList component: {required}")
 
+# Remove invalid const qualifiers where widgets depend on runtime theme colors.
+# These widgets are built with VyseColors getters, which are not const expressions.
+for relative in ("lib/screens/profile/profile_page.dart", "lib/screens/profile/filelist_settings.dart"):
+    target = root / relative
+    if target.is_file():
+        source = target.read_text()
+        for widget in ("Icon", "Text", "Divider", "Padding"):
+            source = source.replace(f"const {widget}(", f"{widget}(")
+        target.write_text(source)
+
 # Persist the addon toggle and its position in Settings > Addons > Your addons.
 p = root / "lib/data/app_settings.dart"
 s = p.read_text()
