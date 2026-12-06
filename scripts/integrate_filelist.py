@@ -182,8 +182,17 @@ if "List<Widget> _orderedAddonRows" not in s:
         raise SystemExit("Could not locate _AddonsTab build method")
     s = s.replace(anchor, method + anchor, 1)
 
-old = "for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),"
-if old not in s:
+import re
+pattern = re.compile(
+    r":\s*\[for\s*\(final \(i, a\) in list\.indexed\)\s*_AddonRow\(addon: a, first: i == 0, last: i == list\.length - 1\)\]"
+)
+s, count = pattern.subn(": _orderedAddonRows(list)", s, count=1)
+if count != 1:
+    print("DIAGNOSTIC: exact addon row expression not found after whitespace-tolerant match")
+    for i, line in enumerate(s.splitlines()):
+        if "list.indexed" in line or "_AddonRow(addon: a" in line:
+            print(f"{i + 1}: {line}")
+    raise SystemExit("Could not replace Your addons row expression")
     print("DIAGNOSTIC: addon-row candidates in pristine upstream profile_page.dart")
     lines = s.splitlines()
     for i, line in enumerate(lines):
