@@ -383,7 +383,7 @@ palette = {
     "VyseColors.violet": "Color(0xFF7A5CFF)",
     "VyseColors.star": "Color(0xFFFFC23A)",
 }
-for old, new in palette.items():
+for old, new in sorted(palette.items(), key=lambda item: len(item[0]), reverse=True):
     s = s.replace(old, new)
 p.write_text(s)
 
