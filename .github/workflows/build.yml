@@ -430,6 +430,7 @@ jobs:
           retention-days: 2 # a private repository has 500 MB for these
 
   # 32-bit ARM Android build for older Android TV devices.
+  # Rebuild after the Android TV keyboard focus fix.
   android-armv7:
     name: Android ARMv7 (TV)
     needs: plan
