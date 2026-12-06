@@ -87,12 +87,16 @@ class _SearchPageState extends State<SearchPage> {
     if (link != null) {
       _debounce?.cancel();
       _remember?.cancel();
-      setState(() => _query = ''); // nothing to search for
+      // Rebuild the results area only when first entering link mode. The bar
+      // updates itself from the controller, so the TV keyboard stays attached.
+      if (PastedLink.parse(before) == null) setState(() => _query = '');
       // pasted in one go (not typed out letter by letter): play it straight away
       if (now != before && now.length - before.length > 8 && PastedLink.parse(before) == null) _open(link);
       return;
     }
-    setState(() {}); // clear button + spinner
+    // Do not rebuild the whole page on every keystroke: Android TV's IME can
+    // dismiss itself when the search slivers are rebuilt while it is open.
+    if (PastedLink.parse(before) != null) setState(() {});
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 320), () {
       final q = _text.text.trim();
@@ -168,7 +172,7 @@ class _SearchPageState extends State<SearchPage> {
                       child: _SearchBar(
                         controller: _text,
                         focus: _focus,
-                        busy: _link == null && _typing && _text.text.trim().isNotEmpty,
+                        busy: () => _link == null && _typing && _text.text.trim().isNotEmpty,
                         onClear: _clear,
                         onSubmit: _searchFor,
                       ),
@@ -321,7 +325,7 @@ class _SearchBar extends StatefulWidget {
 
   final TextEditingController controller;
   final FocusNode focus;
-  final bool busy;
+  final bool Function() busy;
   final VoidCallback onClear;
   final ValueChanged<String> onSubmit;
 
@@ -337,20 +341,29 @@ class _SearchBarState extends State<_SearchBar> {
   void initState() {
     super.initState();
     widget.focus.addListener(_onFocus);
+    widget.controller.addListener(_onControllerChanged);
   }
 
   @override
   void dispose() {
     widget.focus.removeListener(_onFocus);
+    widget.controller.removeListener(_onControllerChanged);
     super.dispose();
   }
 
   void _onFocus() => setState(() => _focused = widget.focus.hasFocus);
 
+  // Keep only the search bar reactive to keystrokes; rebuilding SearchPage
+  // itself can make Android TV's on-screen keyboard close after one character.
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
     final hasText = widget.controller.text.isNotEmpty;
+    final busy = widget.busy();
 
     return MouseRegion(
       cursor: SystemMouseCursors.text,
@@ -382,7 +395,7 @@ class _SearchBarState extends State<_SearchBar> {
           child: Row(children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
-              child: widget.busy
+              child: busy
                   ? const SizedBox.square(
                       key: ValueKey('busy'),
                       dimension: 20,
