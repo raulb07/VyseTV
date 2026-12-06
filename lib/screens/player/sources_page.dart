@@ -310,7 +310,7 @@ class _SourcesPageState extends State<SourcesPage> {
       final plainTitle = asciiTitle(title)
           .replaceAll(RegExp(r'[^A-Za-z0-9]+'), ' ')
           .trim()
-          .replaceAll(RegExp(r'\\s+'), ' ');
+          .replaceAll(RegExp(r'\s+'), ' ');
       final dottedTitle = plainTitle.split(' ').where((part) => part.isNotEmpty).join('.');
       final variants = <String>{
         title,
