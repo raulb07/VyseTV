@@ -41,10 +41,14 @@ jobs:
           cp lib/data/sources/filelist.dart upstream/lib/data/sources/filelist.dart
           cp lib/screens/profile/filelist_settings.dart upstream/lib/screens/profile/filelist_settings.dart
           cd upstream
+          set -euxo pipefail
           python3 integrate_filelist.py
+          test -f lib/data/server_config.example.dart
           cp lib/data/server_config.example.dart lib/data/server_config.dart
-          grep -q "fileListEnabled" lib/data/app_settings.dart
-          grep -q "filelist://personal" lib/screens/player/sources_page.dart
+          echo "Checking FileList settings registration"
+          grep -n "fileListEnabled" lib/data/app_settings.dart
+          echo "Checking FileList source registration"
+          grep -n "filelist://personal" lib/screens/player/sources_page.dart
 
       - name: Give FileList build a separate Android package ID
         working-directory: upstream
