@@ -197,11 +197,10 @@ if "import '../../data/sources/filelist.dart';" not in s:
     anchor = "import '../../data/sources/addons.dart';"
     if anchor not in s:
         raise SystemExit("Could not locate sources imports")
-    s = s.replace(
-        anchor,
-        anchor + "\nimport '../../data/sources/filelist.dart';\nimport '../../data/app_settings.dart';",
-        1,
-    )
+    extra = "\nimport '../../data/sources/filelist.dart';"
+    if "import '../../data/app_settings.dart';" not in s:
+        extra += "\nimport '../../data/app_settings.dart';"
+    s = s.replace(anchor, anchor + extra, 1)
 
 addon = r'''
   static const _fileListAddon = Addon(
