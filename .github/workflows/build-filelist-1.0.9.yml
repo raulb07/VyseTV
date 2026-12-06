@@ -47,8 +47,33 @@ jobs:
       - name: Give FileList build a separate Android package ID
         working-directory: upstream
         run: |
-          sed -i 's/applicationId = "ro.raulb07.vysetvpersonal"/applicationId = "ro.raulb07.vysetvfilelist"/' android/app/build.gradle.kts
-          grep -q 'applicationId = "ro.raulb07.vysetvfilelist"' android/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          candidates = [
+              Path("android/app/build.gradle.kts"),
+              Path("android/app/build.gradle"),
+          ]
+          gradle_file = next((p for p in candidates if p.exists()), None)
+          if gradle_file is None:
+              raise SystemExit("Android app Gradle file not found")
+
+          source = gradle_file.read_text()
+          pattern = re.compile(r'(\\bapplicationId\\s*(?:=\\s*)?["\'])([^"\']+)(["\'])')
+          updated, count = pattern.subn(r'\\g<1>ro.raulb07.vysetvfilelist\\g<3>', source, count=1)
+          if count != 1:
+              print("Could not locate applicationId declaration. Matching Gradle lines:")
+              for line in source.splitlines():
+                  if "applicationId" in line or "namespace" in line:
+                      print(line)
+              raise SystemExit("Expected exactly one applicationId declaration")
+          gradle_file.write_text(updated)
+          print(f"Set separate package ID in {gradle_file}")
+          print("applicationId = ro.raulb07.vysetvfilelist")
+          PY
+          grep -q 'ro.raulb07.vysetvfilelist' android/app/build.gradle.kts android/app/build.gradle 2>/dev/null || true
+          grep -R -q 'ro.raulb07.vysetvfilelist' android/app
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
