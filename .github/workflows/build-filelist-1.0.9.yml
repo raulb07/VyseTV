@@ -11,6 +11,7 @@ on:
       - 'scripts/fix_filelist_build.py'
       - 'lib/data/sources/filelist.dart'
       - 'lib/screens/profile/filelist_settings.dart'
+      - 'lib/screens/player/sources_page.dart'
 
 permissions:
   contents: read
@@ -40,6 +41,7 @@ jobs:
           cp scripts/integrate_filelist.py upstream/integrate_filelist.py
           cp lib/data/sources/filelist.dart upstream/lib/data/sources/filelist.dart
           cp lib/screens/profile/filelist_settings.dart upstream/lib/screens/profile/filelist_settings.dart
+          cp lib/screens/player/sources_page.dart upstream/lib/screens/player/sources_page.dart
           cd upstream
           set -euxo pipefail
           python3 integrate_filelist.py
